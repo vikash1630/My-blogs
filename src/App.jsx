@@ -48,6 +48,7 @@ import DecisionTreeRegression_18 from "./components/Blogs/MachineLearning/09_Dec
 import EnsembleLearningBasics_19 from "./components/Blogs/MachineLearning/10_EnsembleLearning/EnsembleLearningBasics_19";
 import BaggingConcepts_20 from "./components/Blogs/MachineLearning/10_EnsembleLearning/BaggingConcepts_20";
 import RandomForests_21 from "./components/Blogs/MachineLearning/10_EnsembleLearning/RandomForests_21";
+import Boosting_22 from "./components/Blogs/MachineLearning/11_ADA_Boosting/Boosting_22";
 
 function App() {
   return (
@@ -108,6 +109,11 @@ function App() {
         <Route path="/blogs/ML-EnsembleLearning-1" element={<EnsembleLearningBasics_19 />} />
         <Route path="/blogs/ML-Bagging-1" element={<BaggingConcepts_20 />} />
         <Route path="/blogs/ML-RandomForest-1" element={<RandomForests_21 />} />
+
+        {/* ADA Boosting */}
+        <Route path="/blogs/ML-Boosting-1" element={<Boosting_22 />} />
+
+
 
         {/* Computer Networks */}
         <Route path="/blogs/CN-part-1" element={<Part1 />} />

@@ -257,5 +257,13 @@
     "category": "Machine Learning",
     "description": "Understand Random Forest as bagging with random feature selection. Explore tree construction, variance reduction, hyperparameters, OOB evaluation, GridSearchCV, RandomizedSearchCV, impurity-based feature importance and permutation importance.",
     "image": "/ML21.png"
+  },
+  {
+    "id": "ML-Boosting-1",
+    "order": 22,
+    "title": "Ensemble Learning Part 4: Boosting & AdaBoost",
+    "category": "Machine Learning",
+    "description": "Understand Boosting and how it differs from Bagging. Explore AdaBoost intuition, decision stumps, sample weight updates, learner importance (Alpha), final weighted prediction, a worked numerical example, implementation from scratch, hyperparameters, GridSearchCV and limitations.",
+    "image": "/ML22.png"
   }
 ]
