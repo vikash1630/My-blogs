@@ -755,7 +755,7 @@ const MissingDataImputation_04 = () => {
               </Link>
 
               <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-gray-900 dark:text-white leading-tight">
-                Machine Learning Notes
+                Missing Data & Imputation
               </h1>
               <p className="mt-3 text-lg sm:text-xl text-gray-500 dark:text-gray-400">
                 Handling missing values: deletion, univariate and multivariate imputation, with short sklearn code.
