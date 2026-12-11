@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Download } from "lucide-react";
 import Footer from "../../../UI/Footer";
 
 /* ------------------------------------------------------------------ */
@@ -25,7 +24,6 @@ const FONT_CSS = `
 /* ------------------------------------------------------------------ */
 
 const CONCEPTS = [
-  /* ---------------------------------------------------------------- */
   {
     id: "rf-intro",
     name: "Random Forest: Introduction",
@@ -150,8 +148,6 @@ y_pred = model.predict(X_test)`,
       },
     ],
   },
-
-  /* ---------------------------------------------------------------- */
   {
     id: "rf-bias-variance",
     name: "Random Forest: Bias-Variance Trade-off",
@@ -266,8 +262,6 @@ y_pred = model.predict(X_test)`,
       },
     ],
   },
-
-  /* ---------------------------------------------------------------- */
   {
     id: "bagging-vs-rf",
     name: "Bagging vs Random Forest",
@@ -390,8 +384,6 @@ rf.fit(X_train, y_train)`,
       },
     ],
   },
-
-  /* ---------------------------------------------------------------- */
   {
     id: "rf-hyperparameters",
     name: "Random Forest Hyperparameters",
@@ -446,8 +438,6 @@ rf.fit(X_train, y_train)`,
       },
     ],
   },
-
-  /* ---------------------------------------------------------------- */
   {
     id: "rf-tuning",
     name: "Random Forest: Hyperparameter Tuning",
@@ -573,8 +563,6 @@ y_pred = best_model.predict(X_test)`,
       },
     ],
   },
-
-  /* ---------------------------------------------------------------- */
   {
     id: "oob-score",
     name: "OOB Score in Random Forest",
@@ -619,8 +607,6 @@ print(model.oob_score_)`,
       },
     ],
   },
-
-  /* ---------------------------------------------------------------- */
   {
     id: "feature-importance",
     name: "Feature Importance",
@@ -724,8 +710,6 @@ print(model.oob_score_)`,
       },
     ],
   },
-
-  /* ---------------------------------------------------------------- */
   {
     id: "rf-feature-importance",
     name: "Feature Importance in Random Forest",
@@ -788,8 +772,6 @@ print(importance.sort_values(ascending=False))`,
       },
     ],
   },
-
-  /* ---------------------------------------------------------------- */
   {
     id: "mdi-limits-permutation",
     name: "Limitations of MDI & Permutation Importance",
@@ -848,16 +830,15 @@ print(importance.sort_values(ascending=False))`,
 /*  SMALL HELPERS                                                      */
 /* ------------------------------------------------------------------ */
 
-// Lightweight Python highlighter: comments, strings, keywords, numbers
 const TOKEN =
   /(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(from|import|as|class|def|return|for|in|True|False|None)\b|\b(\d+(?:\.\d+)?)\b/gm;
 
 const TOKEN_CLASS = [
   null,
-  "italic text-stone-400 dark:text-stone-500", // comment
-  "text-emerald-700 dark:text-emerald-300", // string
-  "font-medium text-violet-700 dark:text-violet-300", // keyword
-  "text-sky-700 dark:text-sky-300", // number
+  "italic text-stone-400 dark:text-stone-500",
+  "text-emerald-700 dark:text-emerald-300",
+  "font-medium text-violet-700 dark:text-violet-300",
+  "text-sky-700 dark:text-sky-300",
 ];
 
 function CodeBlock({ code }) {
@@ -891,7 +872,7 @@ function CodeBlock({ code }) {
     <div className="relative -mx-4 sm:mx-0">
       <button
         onClick={copy}
-        className="absolute right-3 top-2.5 z-10 min-h-[36px] rounded-md border border-stone-200 dark:border-white/10 bg-white/90 dark:bg-stone-900/90 px-3.5 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-white/10 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 print:hidden"
+        className="absolute right-3 top-2.5 z-10 min-h-[36px] cursor-pointer rounded-md border border-stone-200 dark:border-white/10 bg-white/90 dark:bg-stone-900/90 px-3.5 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-100 hover:text-teal-800 dark:hover:bg-white/10 dark:hover:text-teal-300 active:scale-95 active:bg-stone-200 dark:active:bg-white/15 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 print:hidden"
       >
         {copied ? "Copied" : "Copy"}
       </button>
@@ -902,7 +883,6 @@ function CodeBlock({ code }) {
   );
 }
 
-// Renders `inline code` inside plain strings
 function Inline({ text }) {
   return String(text)
     .split("`")
@@ -963,7 +943,6 @@ function Points({ points }) {
   );
 }
 
-// Formula panel: serif italic, like a textbook equation. Wraps on small screens.
 function Formula({ title, lines, points }) {
   return (
     <div>
@@ -988,7 +967,6 @@ function Formula({ title, lines, points }) {
   );
 }
 
-// Term + description rows: stacked on phones, side by side on larger screens
 function Terms({ title, items }) {
   return (
     <div>
@@ -1009,7 +987,6 @@ function Terms({ title, items }) {
   );
 }
 
-// Side by side comparison: stacked on phones
 function Compare({ title, items }) {
   return (
     <div>
@@ -1033,7 +1010,6 @@ function Compare({ title, items }) {
   );
 }
 
-// Table: scrolls sideways inside its own box on narrow phones
 function DataTable({ title, head, rows, note }) {
   return (
     <div>
@@ -1075,7 +1051,6 @@ function DataTable({ title, head, rows, note }) {
   );
 }
 
-// Image from the public folder
 function Figure({ src, alt, caption }) {
   return (
     <figure className="-mx-4 sm:mx-0">
@@ -1094,7 +1069,6 @@ function Figure({ src, alt, caption }) {
   );
 }
 
-// The one thing to remember
 function Callout({ title, text }) {
   return (
     <div className="rounded-lg border-l-4 border-teal-700 dark:border-teal-400 bg-teal-50 dark:bg-teal-400/10 px-4 sm:px-6 py-5">
@@ -1160,13 +1134,538 @@ function Block({ block }) {
 }
 
 /* ------------------------------------------------------------------ */
+/*  QUIZ DATA — exactly 12 questions                                   */
+/* ------------------------------------------------------------------ */
+
+const QUIZ_QUESTIONS = [
+  {
+    question: "Which formula best describes Random Forest?",
+    options: [
+      "Random Forest = Boosting + Random Feature Selection",
+      "Random Forest = Bagging + Random Feature Selection on Decision Trees",
+      "Random Forest = Stacking + a single Decision Tree",
+      "Random Forest = Logistic Regression + Feature Scaling",
+    ],
+    answer: 1,
+    explanation:
+      "Random Forest is Bagging with Decision Trees, plus one extra twist: at every node, only a random subset of features is considered when choosing the split. This extra randomness decorrelates the trees.",
+  },
+  {
+    question: "At what level does Random Forest perform random feature selection?",
+    options: [
+      "Once per tree — the feature subset stays fixed for that tree",
+      "Once per dataset split — the same features are used in all trees",
+      "At every node split — a fresh random subset of candidate features is selected each time",
+      "Only at the root node",
+    ],
+    answer: 2,
+    explanation:
+      "Random Forest selects a fresh random subset of features at EVERY node split, drawing always from the original feature set. A feature that wasn't chosen at one node can be chosen again at another node.",
+  },
+  {
+    question: "How are Random Forest predictions aggregated for classification vs regression?",
+    options: [
+      "Classification = averaging of predictions; Regression = majority voting",
+      "Classification = majority voting; Regression = averaging of tree predictions",
+      "Both use majority voting",
+      "Both use averaging of predictions",
+    ],
+    answer: 1,
+    explanation:
+      "For classification, Random Forest uses majority voting across the trees (and typically averages class probabilities internally). For regression, it averages the numeric predictions of all trees.",
+  },
+  {
+    question: "What is the classic bias-variance profile of an individual Decision Tree, and how does Random Forest change it?",
+    options: [
+      "Decision Tree: high bias, low variance → Random Forest reduces bias",
+      "Decision Tree: low bias, high variance → Random Forest keeps bias low and reduces variance by averaging decorrelated trees",
+      "Decision Tree: high bias, high variance → Random Forest reduces both equally",
+      "Decision Tree: low bias, low variance → Random Forest increases both",
+    ],
+    answer: 1,
+    explanation:
+      "A single deep Decision Tree has low bias but high variance — small data changes yield very different trees. Random Forest averages many decorrelated trees, which primarily reduces variance while keeping bias low.",
+  },
+  {
+    question: "In the formula Var(Forest) = ρσ² + ((1 − ρ)σ² / B), what do ρ, σ² and B represent?",
+    options: [
+      "ρ = learning rate, σ² = bias, B = batch size",
+      "ρ = average correlation between trees, σ² = variance of a single tree, B = number of trees",
+      "ρ = number of features, σ² = training size, B = number of classes",
+      "ρ = margin, σ² = error rate, B = bootstraps per tree",
+    ],
+    answer: 1,
+    explanation:
+      "B is the number of trees, σ² is the variance of an individual tree's predictions, and ρ is the average correlation between the trees. When ρ = 1, variance stays σ² regardless of B; when ρ = 0, variance falls to σ²/B.",
+  },
+  {
+    question: "Which statement about the number of trees (n_estimators) in a Random Forest is correct?",
+    options: [
+      "Adding more trees usually causes overfitting",
+      "Adding more trees generally reduces variance until a plateau, and does not typically cause overfitting — but does increase computational cost",
+      "More trees always increase bias",
+      "n_estimators has no effect on predictions",
+    ],
+    answer: 1,
+    explanation:
+      "As the number of trees grows, variance drops and predictions stabilize, eventually reaching a plateau. Unlike adding complexity to a single model, adding more trees does not typically cause overfitting — but it does increase compute.",
+  },
+  {
+    question: "What is the KEY difference between Bagging with Decision Trees and Random Forest, in terms of feature selection?",
+    options: [
+      "They are identical — both select features at every node",
+      "Bagging selects a feature subset once per tree (fixed for that tree); Random Forest selects a fresh random subset at every node",
+      "Bagging selects more features per node than Random Forest",
+      "Random Forest selects all features at every node, while Bagging selects only one",
+    ],
+    answer: 1,
+    explanation:
+      "In bagged Decision Trees, the feature subset is chosen once per tree and stays fixed for that tree. In Random Forest, a NEW random subset is drawn at every node split, always from the original feature set. This extra randomness reduces correlation between trees.",
+  },
+  {
+    question: "Suppose you have 10 total features and max_features = 4 in Random Forest. At the grandchild node, which features can be candidates?",
+    options: [
+      "Only the 6 features that were NOT used at the parent node",
+      "Only the 4 features that were used at the parent node",
+      "Any 4 features randomly selected from the original 10 — previous selections are not permanently removed, so the same feature may be chosen again",
+      "All 10 features (max_features only applies at the root)",
+    ],
+    answer: 2,
+    explanation:
+      "Random Forest always samples from the ORIGINAL feature set at every node. Previous nodes' selections are not permanently removed, so a feature can appear again at another node. Only the count per split is limited (4 out of 10 here).",
+  },
+  {
+    question: "Which pair correctly matches the search technique to its characteristics?",
+    options: [
+      "GridSearchCV = random sampling with n_iter; RandomizedSearchCV = exhaustive search",
+      "GridSearchCV = exhaustive search over param_grid; RandomizedSearchCV = fixed budget of random trials using param_distributions and n_iter",
+      "Both do exhaustive search over all combinations",
+      "GridSearchCV only works for Random Forest; RandomizedSearchCV works for any model",
+    ],
+    answer: 1,
+    explanation:
+      "GridSearchCV tries every combination in `param_grid`. RandomizedSearchCV samples `n_iter` combinations from `param_distributions` (which may include probability distributions), which is efficient for large search spaces.",
+  },
+  {
+    question: "What is required for `oob_score=True` to work in a Random Forest, and what is the default metric?",
+    options: [
+      "bootstrap=False is required; default metric = F1",
+      "bootstrap=True is required; classification default = accuracy, regression default = R²",
+      "n_jobs=-1 is required; default metric = log loss",
+      "GridSearchCV is required; default metric = MSE",
+    ],
+    answer: 1,
+    explanation:
+      "OOB evaluation needs bootstrap=True so that some samples are left out of each tree. `oob_score_` reports accuracy for classification and R² for regression by default. It's a quick estimate — it does not replace final test evaluation.",
+  },
+  {
+    question: "In MDI (Mean Decrease in Impurity) feature importance, why do we weight each node's impurity reduction by N_node / N_total?",
+    options: [
+      "Because a feature used at a deep, small node should count as much as at the root",
+      "Because nodes reached by more samples have a larger contribution to overall impurity, so the reduction is scaled by the fraction of training data reaching that node",
+      "Because MDI normalizes to zero otherwise",
+      "Because big weights make the model train faster",
+    ],
+    answer: 1,
+    explanation:
+      "MDI weights the impurity reduction by the fraction of samples reaching each node. A split at the root (100% of samples) counts more than a split deep in the tree (few samples), reflecting each split's impact on the whole dataset.",
+  },
+  {
+    question: "Which of the following is a limitation of MDI feature importance, and what is the main alternative described in the notes?",
+    options: [
+      "MDI is slow; alternative is OOB score",
+      "MDI is biased toward high-cardinality features, splits importance between correlated features, and does not show direction or causation. Permutation Importance is the alternative, measuring the performance drop after shuffling a feature",
+      "MDI ignores categorical features; alternative is one-hot encoding",
+      "MDI requires a validation set; alternative is cross-validation",
+    ],
+    answer: 1,
+    explanation:
+      "MDI's limitations include high-cardinality bias, ambiguity with correlated features, and lack of direction/causation. Permutation Feature Importance addresses these by shuffling one feature and measuring how much model performance drops — larger drop = more reliance on that feature.",
+  },
+];
+
+/* ------------------------------------------------------------------ */
+/*  QUIZ — localStorage persistence (30 minutes per attempt)           */
+/* ------------------------------------------------------------------ */
+
+const QUIZ_STORAGE_KEY = "quiz:random-forests-21:v1";
+const QUIZ_DURATION_MS = 30 * 60 * 1000;
+
+function createFreshQuizState() {
+  const now = Date.now();
+  return {
+    startedAt: now,
+    expiresAt: now + QUIZ_DURATION_MS,
+    answers: {},
+    mode: "horizontal",
+    current: 0,
+    submitted: false,
+  };
+}
+
+function loadQuizState() {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return createFreshQuizState();
+    const raw = window.localStorage.getItem(QUIZ_STORAGE_KEY);
+    if (!raw) return createFreshQuizState();
+
+    const parsed = JSON.parse(raw);
+    if (
+      !parsed ||
+      typeof parsed !== "object" ||
+      typeof parsed.startedAt !== "number" ||
+      typeof parsed.expiresAt !== "number"
+    ) {
+      window.localStorage.removeItem(QUIZ_STORAGE_KEY);
+      return createFreshQuizState();
+    }
+
+    if (Date.now() >= parsed.expiresAt) {
+      window.localStorage.removeItem(QUIZ_STORAGE_KEY);
+      return createFreshQuizState();
+    }
+
+    const answers = {};
+    if (parsed.answers && typeof parsed.answers === "object") {
+      for (const key of Object.keys(parsed.answers)) {
+        const qi = Number(key);
+        const oi = parsed.answers[key];
+        if (
+          Number.isInteger(qi) &&
+          qi >= 0 &&
+          qi < QUIZ_QUESTIONS.length &&
+          Number.isInteger(oi) &&
+          oi >= 0 &&
+          oi < 4
+        ) {
+          answers[qi] = oi;
+        }
+      }
+    }
+
+    return {
+      startedAt: parsed.startedAt,
+      expiresAt: parsed.expiresAt,
+      answers,
+      mode: parsed.mode === "vertical" ? "vertical" : "horizontal",
+      current:
+        Number.isInteger(parsed.current) && parsed.current >= 0 && parsed.current < QUIZ_QUESTIONS.length
+          ? parsed.current
+          : 0,
+      submitted: !!parsed.submitted,
+    };
+  } catch {
+    return createFreshQuizState();
+  }
+}
+
+function saveQuizState(state) {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    window.localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    /* storage unavailable — quiz still works in memory */
+  }
+}
+
+function clearQuizState() {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    window.localStorage.removeItem(QUIZ_STORAGE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function performanceSummary(correct, total) {
+  const pct = total ? correct / total : 0;
+  if (pct === 1) return "Perfect score — you have mastered every idea in these notes.";
+  if (pct >= 0.8) return "Excellent work — review the few missed ideas and you are done.";
+  if (pct >= 0.6) return "Good effort — re-read the sections for the questions you missed.";
+  if (pct >= 0.4) return "Fair — go back through the notes above and try again.";
+  return "Keep going — read the notes carefully, then retake the quiz.";
+}
+
+const LETTERS = ["A", "B", "C", "D"];
+
+function QuizQuestionCard({ q, index, total, selected, submitted, onSelect }) {
+  const answered = Number.isInteger(selected);
+  const isCorrect = answered && selected === q.answer;
+
+  return (
+    <div className="rounded-lg border border-stone-200 dark:border-white/10 bg-white dark:bg-white/[0.03] px-4 sm:px-6 py-5 sm:py-6">
+      <p className="mb-2 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.08em] text-teal-800 dark:text-teal-300">
+        Question {index + 1} of {total}
+      </p>
+      <h3 className="gd-serif mb-4 text-[19px] sm:text-[22px] font-medium leading-snug text-stone-900 dark:text-white">
+        {q.question}
+      </h3>
+
+      <div className="space-y-2.5" role="group" aria-label={`Options for question ${index + 1}`}>
+        {q.options.map((opt, oi) => {
+          const isSelected = selected === oi;
+          const isAnswer = q.answer === oi;
+
+          let cls =
+            "border-stone-200 dark:border-white/10 bg-white dark:bg-white/[0.02] text-stone-800 dark:text-stone-200";
+
+          if (answered) {
+            if (isAnswer) {
+              cls =
+                "border-emerald-500/70 bg-emerald-50 text-emerald-900 dark:border-emerald-400/50 dark:bg-emerald-400/10 dark:text-emerald-100";
+            } else if (isSelected) {
+              cls =
+                "border-rose-400/70 bg-rose-50 text-rose-900 dark:border-rose-400/50 dark:bg-rose-400/10 dark:text-rose-100";
+            } else {
+              cls =
+                "border-stone-200 dark:border-white/10 bg-white dark:bg-white/[0.02] text-stone-600 dark:text-stone-400";
+            }
+          } else {
+            cls +=
+              " hover:border-teal-600 hover:bg-teal-50/60 dark:hover:border-teal-400 dark:hover:bg-teal-400/10";
+          }
+
+          return (
+            <button
+              key={oi}
+              type="button"
+              disabled={submitted}
+              onClick={() => onSelect(index, oi)}
+              aria-pressed={isSelected}
+              className={`flex w-full items-start gap-3 rounded-md border px-3.5 py-3 text-left text-[15px] sm:text-[16px] leading-[1.6] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
+                submitted ? "cursor-default" : "cursor-pointer"
+              } ${cls}`}
+            >
+              <span
+                className="mt-[0.05em] flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border border-current text-[12px] font-semibold opacity-80"
+                aria-hidden="true"
+              >
+                {LETTERS[oi]}
+              </span>
+              <span className="min-w-0 break-words">{opt}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {answered && (
+        <div
+          role="status"
+          className={`mt-4 rounded-md border-l-4 px-3.5 py-3 text-[14.5px] sm:text-[15px] leading-relaxed ${
+            isCorrect
+              ? "border-emerald-600 bg-emerald-50 text-emerald-900 dark:border-emerald-400 dark:bg-emerald-400/10 dark:text-emerald-100"
+              : "border-rose-500 bg-rose-50 text-rose-900 dark:border-rose-400 dark:bg-rose-400/10 dark:text-rose-100"
+          }`}
+        >
+          <span className="font-semibold">{isCorrect ? "Correct. " : "Not quite. "}</span>
+          {q.explanation}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Quiz() {
+  const [quiz, setQuiz] = useState(loadQuizState);
+  const total = QUIZ_QUESTIONS.length;
+
+  useEffect(() => {
+    saveQuizState(quiz);
+  }, [quiz]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setQuiz((prev) => (Date.now() >= prev.expiresAt ? createFreshQuizState() : prev));
+    }, 15000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const selectAnswer = (qi, oi) => {
+    setQuiz((prev) => {
+      if (prev.submitted) return prev;
+      if (prev.answers[qi] === oi) return prev;
+      return { ...prev, answers: { ...prev.answers, [qi]: oi } };
+    });
+  };
+
+  const setMode = (mode) =>
+    setQuiz((prev) => (prev.mode === mode ? prev : { ...prev, mode }));
+
+  const setCurrent = (i) =>
+    setQuiz((prev) => ({
+      ...prev,
+      current: Math.min(Math.max(i, 0), total - 1),
+    }));
+
+  const submitQuiz = () => setQuiz((prev) => ({ ...prev, submitted: true }));
+
+  const retest = () => {
+    clearQuizState();
+    setQuiz((prev) => ({ ...createFreshQuizState(), mode: prev.mode }));
+  };
+
+  const correctCount = QUIZ_QUESTIONS.reduce(
+    (acc, q, i) => acc + (quiz.answers[i] === q.answer ? 1 : 0),
+    0
+  );
+  const incorrectCount = total - correctCount;
+  const scorePct = Math.round((correctCount / total) * 100);
+
+  const modeBtn = (mode) => {
+    const active = quiz.mode === mode;
+    return (
+      <button
+        key={mode}
+        type="button"
+        onClick={() => setMode(mode)}
+        aria-pressed={active}
+        className={`min-h-[40px] cursor-pointer rounded-full px-4 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
+          active
+            ? "bg-teal-700 text-white dark:bg-teal-400 dark:text-stone-900"
+            : "text-stone-700 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-white/10"
+        }`}
+      >
+        {mode === "vertical" ? "Vertical" : "Horizontal"}
+      </button>
+    );
+  };
+
+  return (
+    <section id="quiz" className="scroll-mt-4 border-t border-stone-200 dark:border-white/10 py-10 sm:py-12">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="flex items-baseline gap-3 sm:gap-4">
+          <span className="gd-serif text-4xl sm:text-5xl italic leading-none text-teal-800 dark:text-teal-300">
+            Q
+          </span>
+          <div>
+            <h2 className="gd-serif text-[1.65rem] sm:text-4xl font-medium tracking-[-0.015em] leading-snug text-stone-900 dark:text-white">
+              Quiz
+            </h2>
+            <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+              {total} questions · progress saved for 30 minutes
+            </p>
+          </div>
+        </div>
+
+        <div
+          role="group"
+          aria-label="Quiz display mode"
+          className="inline-flex rounded-full border border-stone-300 dark:border-white/15 bg-white dark:bg-white/[0.03] p-1"
+        >
+          {modeBtn("vertical")}
+          {modeBtn("horizontal")}
+        </div>
+      </div>
+
+      {quiz.submitted && (
+        <div className="mb-6 rounded-lg border border-teal-200 dark:border-teal-400/30 bg-teal-50 dark:bg-teal-400/10 px-4 sm:px-6 py-5">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="gd-serif text-2xl sm:text-3xl text-stone-900 dark:text-white">
+              Score: {correctCount} / {total}
+            </span>
+            <span className="text-sm font-semibold text-teal-800 dark:text-teal-300">{scorePct}%</span>
+          </div>
+          <p className="mt-2 text-[15px] leading-relaxed text-stone-700 dark:text-stone-300">
+            {correctCount} correct · {incorrectCount} incorrect
+          </p>
+          <p className="mt-1 text-[15px] leading-relaxed text-stone-700 dark:text-stone-300">
+            {performanceSummary(correctCount, total)}
+          </p>
+          <button
+            type="button"
+            onClick={retest}
+            className="mt-4 inline-flex min-h-[44px] w-full sm:w-auto cursor-pointer items-center justify-center rounded-lg bg-teal-700 px-6 text-sm font-semibold text-white transition-colors hover:bg-teal-800 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:bg-teal-400 dark:text-stone-900 dark:hover:bg-teal-300"
+          >
+            Retest
+          </button>
+        </div>
+      )}
+
+      {quiz.mode === "vertical" && (
+        <div className="space-y-5">
+          {QUIZ_QUESTIONS.map((q, i) => (
+            <QuizQuestionCard
+              key={i}
+              q={q}
+              index={i}
+              total={total}
+              selected={quiz.answers[i]}
+              submitted={quiz.submitted}
+              onSelect={selectAnswer}
+            />
+          ))}
+        </div>
+      )}
+
+      {quiz.mode === "horizontal" && (
+        <div className="space-y-4">
+          <QuizQuestionCard
+            q={QUIZ_QUESTIONS[quiz.current]}
+            index={quiz.current}
+            total={total}
+            selected={quiz.answers[quiz.current]}
+            submitted={quiz.submitted}
+            onSelect={selectAnswer}
+          />
+
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setCurrent(quiz.current - 1)}
+              disabled={quiz.current === 0}
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-stone-300 dark:border-white/15 px-4 text-sm font-semibold text-stone-700 transition-colors hover:border-teal-700 hover:text-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-stone-300 disabled:hover:text-stone-700 dark:text-stone-300 dark:hover:border-teal-400 dark:hover:text-teal-300 dark:disabled:hover:border-white/15 dark:disabled:hover:text-stone-300"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+              Previous
+            </button>
+
+            <span className="text-sm font-medium text-stone-500 dark:text-stone-400">
+              Question {quiz.current + 1} of {total}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setCurrent(quiz.current + 1)}
+              disabled={quiz.current === total - 1}
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-stone-300 dark:border-white/15 px-4 text-sm font-semibold text-stone-700 transition-colors hover:border-teal-700 hover:text-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-stone-300 disabled:hover:text-stone-700 dark:text-stone-300 dark:hover:border-teal-400 dark:hover:text-teal-300 dark:disabled:hover:border-white/15 dark:disabled:hover:text-stone-300"
+            >
+              Next
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+          </div>
+
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-white/10" aria-hidden="true">
+            <div
+              className="h-full rounded-full bg-teal-700 transition-all duration-300 dark:bg-teal-400"
+              style={{ width: `${((quiz.current + 1) / total) * 100}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {!quiz.submitted && (quiz.mode === "vertical" || quiz.current === total - 1) && (
+        <button
+          type="button"
+          onClick={submitQuiz}
+          className="mt-6 w-full cursor-pointer rounded-lg bg-teal-700 px-5 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-teal-800 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:bg-teal-400 dark:text-stone-900 dark:hover:bg-teal-300"
+        >
+          Submit Quiz
+        </button>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /*  PAGE                                                               */
 /* ------------------------------------------------------------------ */
 
 function RandomForests_21() {
   const [progress, setProgress] = useState(0);
-  const [showTopArrow, setShowTopArrow] = useState(false);
-  const [showBottomArrow, setShowBottomArrow] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
@@ -1174,9 +1673,6 @@ function RandomForests_21() {
       const scrollTop = h.scrollTop || document.body.scrollTop;
       const scrollHeight = (h.scrollHeight || document.body.scrollHeight) - h.clientHeight;
       setProgress(scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0);
-
-      setShowTopArrow(scrollTop > 200);
-      setShowBottomArrow(scrollTop > 200 && scrollTop < scrollHeight - 200);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
@@ -1191,40 +1687,50 @@ function RandomForests_21() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const arrowBtn =
-    "flex h-11 w-11 items-center justify-center rounded-full bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-lg hover:bg-stone-700 dark:hover:bg-white active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600";
+  const navBtn =
+    "flex w-full cursor-pointer items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100 hover:text-teal-800 active:bg-stone-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 dark:text-stone-300 dark:hover:bg-white/10 dark:hover:text-teal-300 dark:active:bg-white/15";
 
   return (
     <div className="gd-page min-h-screen w-full overflow-x-hidden bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 transition-colors duration-500">
       <style>{FONT_CSS}</style>
 
-      {/* scroll progress */}
       <div
         className="fixed top-0 left-0 h-[3px] bg-teal-700 dark:bg-teal-400 z-50 print:hidden"
         style={{ width: `${progress}%` }}
       />
 
-      {/* floating scroll arrows (kept clear of the phone's home bar) */}
-      <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-3 sm:right-4 z-40 flex flex-col gap-2 print:hidden">
-        {showBottomArrow && (
-          <button onClick={scrollToTop} className={arrowBtn} title="Go to top" aria-label="Go to top">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+      <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-3 sm:right-4 z-40 print:hidden">
+        <div className="flex flex-col overflow-hidden rounded-xl border border-stone-200 dark:border-white/10 bg-white/95 dark:bg-stone-900/95 shadow-lg backdrop-blur">
+          <button
+            type="button"
+            onClick={scrollToTop}
+            aria-label="Scroll to the top of the page"
+            title="Scroll to top"
+            className={navBtn}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
               <path d="M12 19V5" />
               <path d="m5 12 7-7 7 7" />
             </svg>
+            Top
           </button>
-        )}
-        {showTopArrow && (
-          <button onClick={scrollToBottom} className={arrowBtn} title="Go to bottom" aria-label="Go to bottom">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+          <div className="h-px bg-stone-200 dark:bg-white/10" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={scrollToBottom}
+            aria-label="Scroll to the end of the page"
+            title="Scroll to end"
+            className={navBtn}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
               <path d="M12 5v14" />
               <path d="m19 12-7 7-7-7" />
             </svg>
+            End
           </button>
-        )}
+        </div>
       </div>
 
-      {/* Page header */}
       <header className="w-full border-b border-stone-200 dark:border-white/10">
         <div className="mx-auto max-w-3xl px-4 sm:px-8 py-8 sm:py-16">
           <div className="flex items-start justify-between gap-3 sm:gap-6">
@@ -1242,18 +1748,8 @@ function RandomForests_21() {
                 Ensemble Learning Part 3: Random Forest &amp; Feature Importance
               </h1>
             </div>
-
-            <a
-              href="#"
-              aria-label="Download"
-              className="flex-shrink-0 inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-full bg-stone-900 dark:bg-stone-100 px-3 sm:px-5 text-sm sm:text-base font-semibold text-white dark:text-stone-900 transition-colors hover:bg-stone-700 dark:hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 print:hidden"
-            >
-              <Download size={18} strokeWidth={2.25} />
-              <span className="hidden sm:inline">Download</span>
-            </a>
           </div>
 
-          {/* jump links: one swipeable row on phones, wrapping on larger screens */}
           <nav
             className="gd-noscrollbar -mx-4 mt-8 sm:mt-10 flex gap-2.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
             aria-label="Jump to section"
@@ -1271,7 +1767,7 @@ function RandomForests_21() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 sm:px-8 py-10 sm:py-20">
+      <main className="mx-auto max-w-3xl px-4 sm:px-8 py-10 sm:py-20 pb-24 sm:pb-28">
         {CONCEPTS.map((c, i) => (
           <section
             key={c.id}
@@ -1294,6 +1790,8 @@ function RandomForests_21() {
             </div>
           </section>
         ))}
+
+        <Quiz />
       </main>
 
       <Footer />

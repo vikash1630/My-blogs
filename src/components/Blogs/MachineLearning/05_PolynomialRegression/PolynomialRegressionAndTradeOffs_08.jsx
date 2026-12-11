@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Download } from "lucide-react";
 import Footer from "../../../UI/Footer";
 
 /* ------------------------------------------------------------------ */
@@ -246,7 +245,7 @@ function CodeBlock({ code }) {
     <div className="relative -mx-4 sm:mx-0">
       <button
         onClick={copy}
-        className="absolute right-3 top-2.5 z-10 min-h-[36px] rounded-md border border-stone-200 dark:border-white/10 bg-white/90 dark:bg-stone-900/90 px-3.5 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-white/10 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 print:hidden"
+        className="absolute right-3 top-2.5 z-10 min-h-[36px] cursor-pointer rounded-md border border-stone-200 dark:border-white/10 bg-white/90 dark:bg-stone-900/90 px-3.5 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-white/10 hover:border-stone-300 dark:hover:border-white/20 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 print:hidden"
       >
         {copied ? "Copied" : "Copy"}
       </button>
@@ -385,13 +384,455 @@ function Block({ block }) {
 }
 
 /* ------------------------------------------------------------------ */
+/*  QUIZ — 6 questions, localStorage-backed (30-minute attempt)        */
+/* ------------------------------------------------------------------ */
+
+const QUIZ_STORAGE_KEY = "quiz:polynomial-regression-bias-variance-08:attempt";
+const ATTEMPT_MS = 30 * 60 * 1000;
+
+const QUIZ_QUESTIONS = [
+  {
+    question: "What does Polynomial Regression actually do to the input data?",
+    options: [
+      "It fits a nonlinear model in the coefficients (b0, b1, b2).",
+      "It adds powers of the input as new columns (x², x³ ...) and fits a normal Linear Regression on them.",
+      "It removes the intercept b0 from the model.",
+      "It only works when there are two or more input columns.",
+    ],
+    correct: 1,
+    explanation:
+      "Polynomial Regression is still linear regression — the model is linear in the coefficients. What changes is the input columns: PolynomialFeatures creates x², x³ etc., then LinearRegression fits a straight line in that higher-dimensional space.",
+  },
+  {
+    question: "If you set the polynomial `degree` very high (e.g. 12) on a small dataset, what is most likely to happen?",
+    options: [
+      "The model underfits and has high bias.",
+      "The model overfits, follows noise, and its test score drops.",
+      "The model always becomes more accurate on test data.",
+      "The degree has no effect on the model.",
+    ],
+    correct: 1,
+    explanation:
+      "Very high degree = overfitting. The curve wiggles to pass through almost every training point, so it follows noise instead of the real pattern. Train score stays very high, but test score drops.",
+  },
+  {
+    question: "How should you choose the polynomial `degree`?",
+    options: [
+      "Pick the degree with the highest train score.",
+      "Pick the highest degree available.",
+      "Pick the degree where the TEST score is highest (or via cross-validation).",
+      "Always use degree = 1.",
+    ],
+    correct: 2,
+    explanation:
+      "Train score always goes up as degree increases — even for a useless model. Only the test score (or cross-validation) reveals where the model actually generalizes well. Pick the degree where the test score peaks.",
+  },
+  {
+    question: "Which statement correctly defines bias and variance?",
+    options: [
+      "Bias = sensitivity to training data; Variance = too simple a model.",
+      "Bias = too simple a model that misses the real pattern; Variance = too sensitive to training data.",
+      "Bias and Variance are the same thing.",
+      "Bias is the random noise in the data; Variance is the intercept.",
+    ],
+    correct: 1,
+    explanation:
+      "Bias = the model is too simple to catch the real pattern (underfitting). Variance = the model is too sensitive to the training data — small changes in data cause big changes in the model (overfitting).",
+  },
+  {
+    question: "A model has very low train error but very high test error. What is the diagnosis?",
+    options: [
+      "Underfitting — high bias.",
+      "Overfitting — high variance.",
+      "Good fit — low bias, low variance.",
+      "The model has too many training rows.",
+    ],
+    correct: 1,
+    explanation:
+      "Very low train error + much higher test error = overfitting (high variance). The model memorized the training data (including its noise) but fails to generalize. The fix is to simplify the model, add data, or use regularization.",
+  },
+  {
+    question: "Which of these is a valid fix for overfitting (high variance)?",
+    options: [
+      "Increase the polynomial degree.",
+      "Add more features.",
+      "Get more training data, use a lower degree, or add regularization.",
+      "Reduce regularization.",
+    ],
+    correct: 2,
+    explanation:
+      "Overfitting fixes reduce model complexity or give the model more signal: more data, fewer features, lower degree, regularization, cross-validation. Increasing degree, adding features, or reducing regularization would make overfitting worse.",
+  },
+];
+
+function makeFreshState(mode = "vertical") {
+  const now = Date.now();
+  return {
+    answers: {},
+    mode,
+    current: 0,
+    submitted: false,
+    startedAt: now,
+    expiry: now + ATTEMPT_MS,
+  };
+}
+
+function loadQuizState() {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(QUIZ_STORAGE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== "object") return null;
+    if (typeof data.expiry !== "number" || Date.now() >= data.expiry) {
+      try { window.localStorage.removeItem(QUIZ_STORAGE_KEY); } catch {}
+      return null;
+    }
+    return {
+      answers: data.answers && typeof data.answers === "object" ? data.answers : {},
+      mode: data.mode === "horizontal" ? "horizontal" : "vertical",
+      current: Number.isFinite(data.current) ? Math.max(0, data.current) : 0,
+      submitted: !!data.submitted,
+      startedAt: Number.isFinite(data.startedAt) ? data.startedAt : Date.now(),
+      expiry: data.expiry,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveQuizState(state) {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    window.localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    /* quota / privacy mode — ignore */
+  }
+}
+
+function clearQuizState() {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    window.localStorage.removeItem(QUIZ_STORAGE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function QuestionCard({ index, total, question, selected, submitted, onSelect }) {
+  const answered = selected !== undefined;
+  const isCorrect = answered && selected === question.correct;
+
+  return (
+    <div className="rounded-lg border border-stone-200 dark:border-white/10 bg-white dark:bg-white/[0.03] px-4 sm:px-6 py-5">
+      <div className="mb-3 flex items-baseline gap-2.5">
+        <span className="gd-mono flex-shrink-0 rounded bg-stone-100 dark:bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-teal-800 dark:text-teal-300">
+          Q{index + 1}
+        </span>
+        <h3 className="min-w-0 text-[16px] sm:text-[17px] font-semibold leading-snug text-stone-900 dark:text-stone-100">
+          {question.question}
+          <span className="sr-only"> (Question {index + 1} of {total})</span>
+        </h3>
+      </div>
+
+      <div role="radiogroup" aria-label={`Question ${index + 1}`} className="space-y-2.5">
+        {question.options.map((opt, oi) => {
+          const isSelected = selected === oi;
+          const showCorrect = answered && oi === question.correct;
+          const showWrong = answered && isSelected && oi !== question.correct;
+
+          let cls =
+            "border-stone-200 dark:border-white/10 bg-white dark:bg-white/[0.03]";
+          if (showCorrect) {
+            cls = "border-emerald-500 dark:border-emerald-400 bg-emerald-50 dark:bg-emerald-400/10";
+          } else if (showWrong) {
+            cls = "border-rose-500 dark:border-rose-400 bg-rose-50 dark:bg-rose-400/10";
+          } else if (answered) {
+            cls = "border-stone-200 dark:border-white/10 bg-white dark:bg-white/[0.03] opacity-70";
+          } else if (!submitted) {
+            cls =
+              "border-stone-200 dark:border-white/10 bg-white dark:bg-white/[0.03] hover:border-teal-700 dark:hover:border-teal-400 hover:bg-teal-50/40 dark:hover:bg-teal-400/5";
+          }
+
+          return (
+            <button
+              key={oi}
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              disabled={submitted}
+              onClick={() => onSelect(oi)}
+              className={`flex w-full min-h-[44px] items-start gap-3 rounded-md border px-3.5 py-2.5 text-left text-[15px] sm:text-[16px] leading-[1.5] text-stone-800 dark:text-stone-200 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 disabled:cursor-default ${
+                submitted ? "" : "cursor-pointer"
+              } ${cls}`}
+            >
+              <span className="gd-mono mt-0.5 flex-shrink-0 text-xs font-semibold text-stone-500 dark:text-stone-400" aria-hidden="true">
+                {String.fromCharCode(65 + oi)}
+              </span>
+              <span className="min-w-0 flex-1 break-words">{opt}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {answered && (
+        <div className="mt-3.5 text-[14px] sm:text-[15px] leading-[1.6]">
+          <span
+            className={`font-semibold ${
+              isCorrect
+                ? "text-emerald-800 dark:text-emerald-300"
+                : "text-rose-800 dark:text-rose-300"
+            }`}
+          >
+            {isCorrect ? "Correct." : "Incorrect."}
+          </span>{" "}
+          <span className="text-stone-700 dark:text-stone-300">{question.explanation}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Quiz() {
+  const [state, setState] = useState(() => loadQuizState() || makeFreshState("vertical"));
+
+  const total = QUIZ_QUESTIONS.length;
+  const answeredCount = Object.keys(state.answers).length;
+  const score = QUIZ_QUESTIONS.reduce(
+    (acc, q, i) => acc + (state.answers[i] === q.correct ? 1 : 0),
+    0
+  );
+
+  /* Persist on every state change */
+  useEffect(() => {
+    saveQuizState(state);
+  }, [state]);
+
+  /* Auto-expire while the tab is open */
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (Date.now() >= state.expiry) {
+        const fresh = makeFreshState(state.mode);
+        setState(fresh);
+        saveQuizState(fresh);
+      }
+    }, 30000);
+    return () => window.clearInterval(id);
+  }, [state.expiry, state.mode]);
+
+  const selectAnswer = (qi, oi) => {
+    if (state.submitted) return;
+    setState((s) => ({
+      ...s,
+      answers: { ...s.answers, [qi]: oi },
+    }));
+  };
+
+  const setMode = (mode) => setState((s) => ({ ...s, mode }));
+  const setCurrent = (current) => setState((s) => ({ ...s, current }));
+  const submit = () => setState((s) => ({ ...s, submitted: true }));
+
+  const retest = () => {
+    clearQuizState();
+    const fresh = makeFreshState(state.mode);
+    setState(fresh);
+    saveQuizState(fresh);
+  };
+
+  const modeBtnCls = (active) =>
+    `inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
+      active
+        ? "bg-teal-700 dark:bg-teal-400 text-white dark:text-stone-900 shadow-sm"
+        : "text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white"
+    }`;
+
+  const submitCls =
+    "inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-full bg-teal-700 dark:bg-teal-400 px-6 text-[15px] sm:text-base font-semibold text-white dark:text-stone-900 transition hover:bg-teal-800 dark:hover:bg-teal-300 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 disabled:cursor-not-allowed disabled:opacity-50";
+
+  const navBtnCls = (disabled) =>
+    `inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
+      disabled
+        ? "border-stone-200 dark:border-white/10 text-stone-400 dark:text-stone-600 cursor-not-allowed opacity-60"
+        : "cursor-pointer border-stone-300 dark:border-white/15 text-stone-700 dark:text-stone-300 hover:border-stone-900 hover:text-stone-900 dark:hover:border-white dark:hover:text-white active:scale-[0.98]"
+    }`;
+
+  return (
+    <section
+      id="quiz"
+      aria-labelledby="quiz-heading"
+      className="scroll-mt-4 py-10 sm:py-12 border-t border-stone-200 dark:border-white/10"
+    >
+      <div className="mb-7 sm:mb-8 flex items-baseline gap-3 sm:gap-4">
+        <span className="gd-serif text-4xl sm:text-5xl italic leading-none text-teal-800 dark:text-teal-300" aria-hidden="true">
+          ✎
+        </span>
+        <h2
+          id="quiz-heading"
+          className="gd-serif min-w-0 text-[1.65rem] sm:text-4xl font-medium tracking-[-0.015em] leading-snug text-stone-900 dark:text-white"
+        >
+          Quiz
+        </h2>
+      </div>
+
+      <p className="mb-6 max-w-[62ch] text-[16px] sm:text-[17px] leading-[1.7] text-stone-700 dark:text-stone-300">
+        {total} questions. Answer all, then submit to see your score. Your progress is saved on this
+        device for 30 minutes.
+      </p>
+
+      {/* Mode selector */}
+      <div
+        role="tablist"
+        aria-label="Quiz display mode"
+        className="mb-6 inline-flex rounded-full border border-stone-200 dark:border-white/10 bg-white dark:bg-white/[0.03] p-1"
+      >
+        <button
+          role="tab"
+          aria-selected={state.mode === "vertical"}
+          onClick={() => setMode("vertical")}
+          className={modeBtnCls(state.mode === "vertical")}
+        >
+          Vertical
+        </button>
+        <button
+          role="tab"
+          aria-selected={state.mode === "horizontal"}
+          onClick={() => setMode("horizontal")}
+          className={modeBtnCls(state.mode === "horizontal")}
+        >
+          Horizontal
+        </button>
+      </div>
+
+      {/* Result banner */}
+      {state.submitted && (
+        <div className="mb-6 rounded-lg border border-teal-700/30 dark:border-teal-400/30 bg-teal-50 dark:bg-teal-400/10 px-4 sm:px-6 py-5">
+          <p className="gd-serif text-2xl sm:text-3xl font-medium text-stone-900 dark:text-stone-100">
+            Score: {score} / {total}
+          </p>
+          <p className="mt-1.5 text-[15px] sm:text-[16px] text-stone-700 dark:text-stone-300">
+            Correct: {score} · Incorrect: {total - score} —{" "}
+            {score === total
+              ? "Perfect! You nailed every concept."
+              : score >= total * 0.7
+              ? "Great work — a solid grasp of the material."
+              : score >= total * 0.4
+              ? "Good start — revisit the sections you missed."
+              : "Keep practising — review the notes and try again."}
+          </p>
+          <button
+            onClick={retest}
+            className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-teal-700 dark:bg-teal-400 px-6 text-sm font-semibold text-white dark:text-stone-900 transition hover:bg-teal-800 dark:hover:bg-teal-300 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+          >
+            Retest
+          </button>
+        </div>
+      )}
+
+      {/* Vertical mode */}
+      {state.mode === "vertical" && (
+        <div className="space-y-5">
+          {QUIZ_QUESTIONS.map((q, qi) => (
+            <QuestionCard
+              key={qi}
+              index={qi}
+              total={total}
+              question={q}
+              selected={state.answers[qi]}
+              submitted={state.submitted}
+              onSelect={(oi) => selectAnswer(qi, oi)}
+            />
+          ))}
+
+          {!state.submitted && (
+            <div className="pt-1">
+              <button
+                onClick={submit}
+                disabled={answeredCount < total}
+                className={submitCls}
+              >
+                Submit Quiz
+              </button>
+              {answeredCount < total && (
+                <p className="mt-2 text-center text-[13px] text-stone-500 dark:text-stone-400">
+                  Answer all questions to submit ({answeredCount}/{total})
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Horizontal mode */}
+      {state.mode === "horizontal" && (
+        <div>
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-sm font-semibold text-stone-600 dark:text-stone-400">
+              Question {Math.min(state.current + 1, total)} of {total}
+            </p>
+            <p className="text-xs text-stone-500 dark:text-stone-500">
+              Answered {answeredCount}/{total}
+            </p>
+          </div>
+
+          <QuestionCard
+            index={state.current}
+            total={total}
+            question={QUIZ_QUESTIONS[state.current]}
+            selected={state.answers[state.current]}
+            submitted={state.submitted}
+            onSelect={(oi) => selectAnswer(state.current, oi)}
+          />
+
+          <div className="mt-5 flex items-center justify-between gap-3">
+            <button
+              onClick={() => setCurrent(Math.max(0, state.current - 1))}
+              disabled={state.current === 0}
+              className={navBtnCls(state.current === 0)}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+                <path d="M19 12H5" />
+                <path d="m12 19-7-7 7-7" />
+              </svg>
+              Previous
+            </button>
+
+            {state.current === total - 1 ? (
+              !state.submitted ? (
+                <button
+                  onClick={submit}
+                  disabled={answeredCount < total}
+                  className={`${submitCls} w-auto`}
+                >
+                  Submit Quiz
+                </button>
+              ) : (
+                <span className="text-xs text-stone-500 dark:text-stone-400">Submitted</span>
+              )
+            ) : (
+              <button
+                onClick={() => setCurrent(Math.min(total - 1, state.current + 1))}
+                className={navBtnCls(false)}
+              >
+                Next
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /*  PAGE                                                               */
 /* ------------------------------------------------------------------ */
 
 function PolynomialRegressionAndTradeOffs_08() {
   const [progress, setProgress] = useState(0);
-  const [showTopArrow, setShowTopArrow] = useState(false);
-  const [showBottomArrow, setShowBottomArrow] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
@@ -399,25 +840,23 @@ function PolynomialRegressionAndTradeOffs_08() {
       const scrollTop = h.scrollTop || document.body.scrollTop;
       const scrollHeight = (h.scrollHeight || document.body.scrollHeight) - h.clientHeight;
       setProgress(scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0);
-
-      setShowTopArrow(scrollTop > 200);
-      setShowBottomArrow(scrollTop > 200 && scrollTop < scrollHeight - 200);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const scrollToBottom = () => {
-    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
-  };
-
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const arrowBtn =
-    "flex h-11 w-11 items-center justify-center rounded-full bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-lg hover:bg-stone-700 dark:hover:bg-white active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600";
+  const scrollToBottom = () => {
+    const h = document.documentElement;
+    window.scrollTo({ top: h.scrollHeight, behavior: "smooth" });
+  };
+
+  const navItemCls =
+    "flex min-h-[44px] w-full cursor-pointer items-center gap-2 px-4 text-[13px] sm:text-sm font-semibold text-stone-700 dark:text-stone-300 transition hover:bg-stone-100 dark:hover:bg-white/10 hover:text-teal-800 dark:hover:text-teal-300 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-inset";
 
   return (
     <div className="gd-page min-h-screen w-full overflow-x-hidden bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 transition-colors duration-500">
@@ -429,25 +868,29 @@ function PolynomialRegressionAndTradeOffs_08() {
         style={{ width: `${progress}%` }}
       />
 
-      {/* floating scroll arrows (kept clear of the phone's home bar) */}
-      <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-3 sm:right-4 z-40 flex flex-col gap-2 print:hidden">
-        {showBottomArrow && (
-          <button onClick={scrollToTop} className={arrowBtn} title="Go to top" aria-label="Go to top">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+      {/* compact floating navigation panel */}
+      <nav
+        aria-label="Page navigation"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-3 sm:right-4 z-40 print:hidden"
+      >
+        <div className="flex flex-col overflow-hidden rounded-xl border border-stone-200 dark:border-white/10 bg-white/90 dark:bg-stone-900/90 backdrop-blur shadow-lg">
+          <button onClick={scrollToTop} aria-label="Scroll to top" className={navItemCls}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
               <path d="M12 19V5" />
               <path d="m5 12 7-7 7 7" />
             </svg>
+            <span>Top</span>
           </button>
-        )}
-        {showTopArrow && (
-          <button onClick={scrollToBottom} className={arrowBtn} title="Go to bottom" aria-label="Go to bottom">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+          <div className="h-px bg-stone-200 dark:bg-white/10" aria-hidden="true" />
+          <button onClick={scrollToBottom} aria-label="Scroll to end of page" className={navItemCls}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
               <path d="M12 5v14" />
               <path d="m19 12-7 7-7-7" />
             </svg>
+            <span>End</span>
           </button>
-        )}
-      </div>
+        </div>
+      </nav>
 
       {/* Page header */}
       <header className="w-full border-b border-stone-200 dark:border-white/10">
@@ -467,15 +910,6 @@ function PolynomialRegressionAndTradeOffs_08() {
                 Polynomial Regression and Bias-Variance Trade-off
               </h1>
             </div>
-
-            <a
-              href="#"
-              aria-label="Download"
-              className="flex-shrink-0 inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-full bg-stone-900 dark:bg-stone-100 px-3 sm:px-5 text-sm sm:text-base font-semibold text-white dark:text-stone-900 transition-colors hover:bg-stone-700 dark:hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 print:hidden"
-            >
-              <Download size={18} strokeWidth={2.25} />
-              <span className="hidden sm:inline">Download</span>
-            </a>
           </div>
 
           {/* jump links: one swipeable row on phones, wrapping on larger screens */}
@@ -519,6 +953,9 @@ function PolynomialRegressionAndTradeOffs_08() {
             </div>
           </section>
         ))}
+
+        {/* Interactive quiz — after all content, before the footer */}
+        <Quiz />
       </main>
 
       <Footer />

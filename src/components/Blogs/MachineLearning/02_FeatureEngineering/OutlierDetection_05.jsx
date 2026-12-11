@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Download } from "lucide-react";
 import Footer from "../../../UI/Footer";
 
 /* ------------------------------------------------------------------ */
@@ -272,7 +271,7 @@ function CodeBlock({ code }) {
     <div className="relative">
       <button
         onClick={copy}
-        className="absolute right-2 top-2 z-10 rounded-lg border border-gray-200 dark:border-white/10 bg-white/90 dark:bg-gray-900/90 px-3 py-1.5 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 transition-colors print:hidden"
+        className="absolute right-2 top-2 z-10 cursor-pointer rounded-lg border border-gray-200 dark:border-white/10 bg-white/90 dark:bg-gray-900/90 px-3 py-1.5 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 hover:border-gray-300 dark:hover:border-white/20 active:scale-95 transition-all print:hidden"
       >
         {copied ? "Copied" : "Copy"}
       </button>
@@ -463,13 +462,453 @@ function Concept({ concept, accent }) {
 }
 
 /* ------------------------------------------------------------------ */
+/*  QUIZ — 6 questions, localStorage-backed (30-minute attempt)        */
+/* ------------------------------------------------------------------ */
+
+const QUIZ_STORAGE_KEY = "quiz:outlier-detection-05:attempt";
+const ATTEMPT_MS = 30 * 60 * 1000;
+
+const QUIZ_QUESTIONS = [
+  {
+    question: "Which of these models is most affected by outliers?",
+    options: [
+      "Decision tree",
+      "Random forest",
+      "Linear regression",
+      "Gradient boosting",
+    ],
+    correct: 2,
+    explanation:
+      "Models that learn weights from the data (linear regression, logistic regression, AdaBoost, deep learning) are strongly affected by outliers. Tree-based models like decision tree, random forest, and gradient boosting are much less affected.",
+  },
+  {
+    question: "What is the difference between trimming and capping?",
+    options: [
+      "Trimming replaces outliers with a limit; capping removes them.",
+      "Trimming removes the outlier rows; capping replaces outliers with a limit and keeps the rows.",
+      "Both remove the outlier rows.",
+      "Trimming works only on categorical columns.",
+    ],
+    correct: 1,
+    explanation:
+      "Trimming drops the outlier rows (loses data). Capping (winsorization) keeps every row and replaces the outlier values with a limit value.",
+  },
+  {
+    question: "With the Z-score method, a value is flagged as an outlier when…",
+    options: [
+      "z > 1 or z < -1",
+      "z > 2 or z < -2",
+      "z > 3 or z < -3",
+      "z > 1.5 or z < -1.5",
+    ],
+    correct: 2,
+    explanation:
+      "By the Z-score rule, an outlier is a value with z > 3 or z < -3, i.e. more than 3 standard deviations from the mean (limits: mean ± 3 * std).",
+  },
+  {
+    question: "Why is the IQR method preferred over Z-score for skewed data?",
+    options: [
+      "IQR is faster to compute.",
+      "IQR uses only the middle 50% of the data, so the mean and std being dragged by the tail does not affect it.",
+      "IQR works only on normal data.",
+      "IQR always finds fewer outliers.",
+    ],
+    correct: 1,
+    explanation:
+      "Z-score relies on mean and std, both of which are pulled by the tail of a skewed distribution. IQR uses Q1 and Q3 (the middle 50%), so it ignores the tails and is more robust on skewed data.",
+  },
+  {
+    question: "What does winsorization do?",
+    options: [
+      "Removes the outlier rows entirely.",
+      "Caps values at percentile limits — below the lower percentile becomes the lower value, above the upper becomes the upper value.",
+      "Converts outliers into missing values.",
+      "Puts outliers into the last bin.",
+    ],
+    correct: 1,
+    explanation:
+      "Winsorization is capping at percentile limits. For example, with 1st and 99th percentiles, values below the 1st percentile become the 1st-percentile value and values above the 99th become the 99th-percentile value.",
+  },
+  {
+    question: "Which detection method works on any distribution (normal or skewed)?",
+    options: [
+      "Z-score method",
+      "IQR method",
+      "Percentile method",
+      "Mean method",
+    ],
+    correct: 2,
+    explanation:
+      "The percentile method works on any distribution. Z-score is for normal data and IQR is for skewed data. The trade-off is that percentile always cuts the percentage you choose (e.g. 2% for 1st/99th), even if no real outliers exist.",
+  },
+];
+
+function makeFreshState(mode = "vertical") {
+  const now = Date.now();
+  return {
+    answers: {},
+    mode,
+    current: 0,
+    submitted: false,
+    startedAt: now,
+    expiry: now + ATTEMPT_MS,
+  };
+}
+
+function loadQuizState() {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(QUIZ_STORAGE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== "object") return null;
+    if (typeof data.expiry !== "number" || Date.now() >= data.expiry) {
+      try { window.localStorage.removeItem(QUIZ_STORAGE_KEY); } catch {}
+      return null;
+    }
+    return {
+      answers: data.answers && typeof data.answers === "object" ? data.answers : {},
+      mode: data.mode === "horizontal" ? "horizontal" : "vertical",
+      current: Number.isFinite(data.current) ? Math.max(0, data.current) : 0,
+      submitted: !!data.submitted,
+      startedAt: Number.isFinite(data.startedAt) ? data.startedAt : Date.now(),
+      expiry: data.expiry,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveQuizState(state) {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    window.localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    /* quota / privacy mode — ignore */
+  }
+}
+
+function clearQuizState() {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    window.localStorage.removeItem(QUIZ_STORAGE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function QuestionCard({ index, total, question, selected, submitted, onSelect }) {
+  const answered = selected !== undefined;
+  const isCorrect = answered && selected === question.correct;
+
+  return (
+    <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] px-4 sm:px-6 py-5">
+      <div className="mb-3 flex items-baseline gap-2.5">
+        <span className="flex-shrink-0 rounded-md bg-gray-100 dark:bg-white/10 px-1.5 py-0.5 font-mono text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+          Q{index + 1}
+        </span>
+        <h3 className="min-w-0 text-[16px] sm:text-[17px] font-semibold leading-snug text-gray-900 dark:text-gray-100">
+          {question.question}
+          <span className="sr-only"> (Question {index + 1} of {total})</span>
+        </h3>
+      </div>
+
+      <div role="radiogroup" aria-label={`Question ${index + 1}`} className="space-y-2.5">
+        {question.options.map((opt, oi) => {
+          const isSelected = selected === oi;
+          const showCorrect = answered && oi === question.correct;
+          const showWrong = answered && isSelected && oi !== question.correct;
+
+          let cls =
+            "border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03]";
+          if (showCorrect) {
+            cls = "border-emerald-500 dark:border-emerald-400 bg-emerald-50 dark:bg-emerald-400/10";
+          } else if (showWrong) {
+            cls = "border-rose-500 dark:border-rose-400 bg-rose-50 dark:bg-rose-400/10";
+          } else if (answered) {
+            cls = "border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] opacity-70";
+          } else if (!submitted) {
+            cls =
+              "border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] hover:border-indigo-400 dark:hover:border-indigo-400/60 hover:bg-indigo-50/40 dark:hover:bg-indigo-500/5";
+          }
+
+          return (
+            <button
+              key={oi}
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              disabled={submitted}
+              onClick={() => onSelect(oi)}
+              className={`flex w-full min-h-[44px] items-start gap-3 rounded-lg border px-3.5 py-2.5 text-left text-[15px] sm:text-[16px] leading-[1.5] text-gray-800 dark:text-gray-200 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 disabled:cursor-default ${
+                submitted ? "" : "cursor-pointer"
+              } ${cls}`}
+            >
+              <span className="mt-0.5 flex-shrink-0 font-mono text-xs font-bold text-gray-500 dark:text-gray-400" aria-hidden="true">
+                {String.fromCharCode(65 + oi)}
+              </span>
+              <span className="min-w-0 flex-1 break-words">{opt}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {answered && (
+        <div className="mt-3.5 text-[14px] sm:text-[15px] leading-[1.6]">
+          <span
+            className={`font-bold ${
+              isCorrect
+                ? "text-emerald-800 dark:text-emerald-300"
+                : "text-rose-800 dark:text-rose-300"
+            }`}
+          >
+            {isCorrect ? "Correct." : "Incorrect."}
+          </span>{" "}
+          <span className="text-gray-700 dark:text-gray-300">{question.explanation}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Quiz() {
+  const [state, setState] = useState(() => loadQuizState() || makeFreshState("vertical"));
+
+  const total = QUIZ_QUESTIONS.length;
+  const answeredCount = Object.keys(state.answers).length;
+  const score = QUIZ_QUESTIONS.reduce(
+    (acc, q, i) => acc + (state.answers[i] === q.correct ? 1 : 0),
+    0
+  );
+
+  /* Persist on every state change */
+  useEffect(() => {
+    saveQuizState(state);
+  }, [state]);
+
+  /* Auto-expire while the tab is open */
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (Date.now() >= state.expiry) {
+        const fresh = makeFreshState(state.mode);
+        setState(fresh);
+        saveQuizState(fresh);
+      }
+    }, 30000);
+    return () => window.clearInterval(id);
+  }, [state.expiry, state.mode]);
+
+  const selectAnswer = (qi, oi) => {
+    if (state.submitted) return;
+    setState((s) => ({
+      ...s,
+      answers: { ...s.answers, [qi]: oi },
+    }));
+  };
+
+  const setMode = (mode) => setState((s) => ({ ...s, mode }));
+  const setCurrent = (current) => setState((s) => ({ ...s, current }));
+  const submit = () => setState((s) => ({ ...s, submitted: true }));
+
+  const retest = () => {
+    clearQuizState();
+    const fresh = makeFreshState(state.mode);
+    setState(fresh);
+    saveQuizState(fresh);
+  };
+
+  const modeBtnCls = (active) =>
+    `inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${
+      active
+        ? "bg-indigo-600 dark:bg-indigo-500 text-white shadow-sm"
+        : "text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+    }`;
+
+  const submitCls =
+    "inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-full bg-indigo-600 dark:bg-indigo-500 px-6 text-[15px] sm:text-base font-bold text-white transition hover:bg-indigo-500 dark:hover:bg-indigo-400 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 disabled:cursor-not-allowed disabled:opacity-50";
+
+  const navBtnCls = (disabled) =>
+    `inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${
+      disabled
+        ? "border-gray-200 dark:border-white/10 text-gray-400 dark:text-gray-600 cursor-not-allowed opacity-60"
+        : "cursor-pointer border-gray-200 dark:border-white/15 text-gray-700 dark:text-gray-300 hover:border-indigo-400 hover:text-indigo-700 dark:hover:border-indigo-400/60 dark:hover:text-indigo-300 active:scale-[0.98]"
+    }`;
+
+  return (
+    <section
+      id="quiz"
+      aria-labelledby="quiz-heading"
+      className="scroll-mt-6 mb-10 sm:mb-4"
+    >
+      <div className="mb-8 flex items-stretch gap-4">
+        <span className="w-1.5 flex-shrink-0 rounded-full bg-indigo-500" aria-hidden="true" />
+        <div className="min-w-0">
+          <h2
+            id="quiz-heading"
+            className="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white"
+          >
+            Quiz
+          </h2>
+          <p className="mt-1 text-base sm:text-lg text-gray-500 dark:text-gray-400">
+            {total} questions covering the key concepts above. Progress is saved for 30 minutes.
+          </p>
+        </div>
+      </div>
+
+      {/* Mode selector */}
+      <div
+        role="tablist"
+        aria-label="Quiz display mode"
+        className="mb-6 inline-flex rounded-full border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] p-1"
+      >
+        <button
+          role="tab"
+          aria-selected={state.mode === "vertical"}
+          onClick={() => setMode("vertical")}
+          className={modeBtnCls(state.mode === "vertical")}
+        >
+          Vertical
+        </button>
+        <button
+          role="tab"
+          aria-selected={state.mode === "horizontal"}
+          onClick={() => setMode("horizontal")}
+          className={modeBtnCls(state.mode === "horizontal")}
+        >
+          Horizontal
+        </button>
+      </div>
+
+      {/* Result banner */}
+      {state.submitted && (
+        <div className="mb-6 rounded-xl border border-indigo-300/50 dark:border-indigo-400/30 bg-indigo-50 dark:bg-indigo-500/10 px-4 sm:px-6 py-5">
+          <p className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-gray-100">
+            Score: {score} / {total}
+          </p>
+          <p className="mt-1.5 text-[15px] sm:text-[16px] text-gray-700 dark:text-gray-300">
+            Correct: {score} · Incorrect: {total - score} —{" "}
+            {score === total
+              ? "Perfect! You nailed every concept."
+              : score >= total * 0.7
+              ? "Great work — a solid grasp of the material."
+              : score >= total * 0.4
+              ? "Good start — revisit the sections you missed."
+              : "Keep practising — review the notes and try again."}
+          </p>
+          <button
+            onClick={retest}
+            className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-indigo-600 dark:bg-indigo-500 px-6 text-sm font-bold text-white transition hover:bg-indigo-500 dark:hover:bg-indigo-400 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+          >
+            Retest
+          </button>
+        </div>
+      )}
+
+      {/* Vertical mode */}
+      {state.mode === "vertical" && (
+        <div className="space-y-5">
+          {QUIZ_QUESTIONS.map((q, qi) => (
+            <QuestionCard
+              key={qi}
+              index={qi}
+              total={total}
+              question={q}
+              selected={state.answers[qi]}
+              submitted={state.submitted}
+              onSelect={(oi) => selectAnswer(qi, oi)}
+            />
+          ))}
+
+          {!state.submitted && (
+            <div className="pt-1">
+              <button
+                onClick={submit}
+                disabled={answeredCount < total}
+                className={submitCls}
+              >
+                Submit Quiz
+              </button>
+              {answeredCount < total && (
+                <p className="mt-2 text-center text-[13px] text-gray-500 dark:text-gray-400">
+                  Answer all questions to submit ({answeredCount}/{total})
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Horizontal mode */}
+      {state.mode === "horizontal" && (
+        <div>
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-sm font-semibold text-gray-600 dark:text-gray-400">
+              Question {Math.min(state.current + 1, total)} of {total}
+            </p>
+            <p className="text-xs text-gray-500 dark:text-gray-500">
+              Answered {answeredCount}/{total}
+            </p>
+          </div>
+
+          <QuestionCard
+            index={state.current}
+            total={total}
+            question={QUIZ_QUESTIONS[state.current]}
+            selected={state.answers[state.current]}
+            submitted={state.submitted}
+            onSelect={(oi) => selectAnswer(state.current, oi)}
+          />
+
+          <div className="mt-5 flex items-center justify-between gap-3">
+            <button
+              onClick={() => setCurrent(Math.max(0, state.current - 1))}
+              disabled={state.current === 0}
+              className={navBtnCls(state.current === 0)}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+                <path d="M19 12H5" />
+                <path d="m12 19-7-7 7-7" />
+              </svg>
+              Previous
+            </button>
+
+            {state.current === total - 1 ? (
+              !state.submitted ? (
+                <button
+                  onClick={submit}
+                  disabled={answeredCount < total}
+                  className={`${submitCls} w-auto`}
+                >
+                  Submit Quiz
+                </button>
+              ) : (
+                <span className="text-xs text-gray-500 dark:text-gray-400">Submitted</span>
+              )
+            ) : (
+              <button
+                onClick={() => setCurrent(Math.min(total - 1, state.current + 1))}
+                className={navBtnCls(false)}
+              >
+                Next
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /*  PAGE                                                               */
 /* ------------------------------------------------------------------ */
 
 function OutlierDetection_05() {
   const [progress, setProgress] = useState(0);
-  const [showTopArrow, setShowTopArrow] = useState(false);
-  const [showBottomArrow, setShowBottomArrow] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
@@ -477,22 +916,23 @@ function OutlierDetection_05() {
       const scrollTop = h.scrollTop || document.body.scrollTop;
       const scrollHeight = (h.scrollHeight || document.body.scrollHeight) - h.clientHeight;
       setProgress(scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0);
-
-      setShowTopArrow(scrollTop > 200);
-      setShowBottomArrow(scrollTop > 200 && scrollTop < scrollHeight - 200);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const scrollToBottom = () => {
-    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
-  };
-
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  const scrollToBottom = () => {
+    const h = document.documentElement;
+    window.scrollTo({ top: h.scrollHeight, behavior: "smooth" });
+  };
+
+  const navItemCls =
+    "flex min-h-[44px] w-full cursor-pointer items-center gap-2 px-4 text-[13px] sm:text-sm font-semibold text-gray-700 dark:text-gray-300 transition hover:bg-gray-100 dark:hover:bg-white/10 hover:text-indigo-700 dark:hover:text-indigo-300 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-inset";
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-white dark:bg-gray-950 transition-colors duration-500">
@@ -502,35 +942,29 @@ function OutlierDetection_05() {
         style={{ width: `${progress}%` }}
       />
 
-      {/* floating scroll arrows */}
-      <div className="fixed bottom-6 right-4 z-40 flex flex-col gap-2 print:hidden">
-        {showBottomArrow && (
-          <button
-            onClick={scrollToTop}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-600 text-white shadow-xl hover:bg-indigo-500 transition-all"
-            title="Go to top"
-            aria-label="Go to top"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+      {/* compact floating navigation panel */}
+      <nav
+        aria-label="Page navigation"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-3 sm:right-4 z-40 print:hidden"
+      >
+        <div className="flex flex-col overflow-hidden rounded-xl border border-gray-200 dark:border-white/10 bg-white/90 dark:bg-gray-900/90 backdrop-blur shadow-lg">
+          <button onClick={scrollToTop} aria-label="Scroll to top" className={navItemCls}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
               <path d="M12 19V5" />
               <path d="m5 12 7-7 7 7" />
             </svg>
+            <span>Top</span>
           </button>
-        )}
-        {showTopArrow && (
-          <button
-            onClick={scrollToBottom}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-600 text-white shadow-xl hover:bg-indigo-500 transition-all"
-            title="Go to bottom"
-            aria-label="Go to bottom"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+          <div className="h-px bg-gray-200 dark:bg-white/10" aria-hidden="true" />
+          <button onClick={scrollToBottom} aria-label="Scroll to end of page" className={navItemCls}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
               <path d="M12 5v14" />
               <path d="m19 12-7 7-7-7" />
             </svg>
+            <span>End</span>
           </button>
-        )}
-      </div>
+        </div>
+      </nav>
 
       {/* Page header */}
       <div className="w-full border-b border-gray-100 dark:border-white/10">
@@ -553,15 +987,6 @@ function OutlierDetection_05() {
                 What outliers are, and how to detect and treat them with Z-score, IQR and percentile.
               </p>
             </div>
-
-            <a
-              href="#"
-              aria-label="Download"
-              className="flex-shrink-0 inline-flex items-center gap-2 rounded-full bg-gray-900 dark:bg-white px-4 sm:px-5 py-3 text-sm sm:text-base font-bold text-white dark:text-gray-900 shadow-sm transition-all duration-300 hover:scale-105 hover:shadow-lg active:scale-95 print:hidden"
-            >
-              <Download size={18} strokeWidth={2.5} />
-              <span className="hidden sm:inline">Download</span>
-            </a>
           </div>
 
           {/* jump links */}
@@ -600,6 +1025,9 @@ function OutlierDetection_05() {
             </section>
           );
         })}
+
+        {/* Interactive quiz — after all content, before the footer */}
+        <Quiz />
       </main>
 
       <Footer />

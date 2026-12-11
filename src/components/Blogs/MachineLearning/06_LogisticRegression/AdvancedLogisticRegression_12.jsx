@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Download } from "lucide-react";
 import Footer from "../../../UI/Footer";
 
 /* ------------------------------------------------------------------ */
@@ -383,7 +382,7 @@ function CodeBlock({ code }) {
     <div className="relative -mx-4 sm:mx-0">
       <button
         onClick={copy}
-        className="absolute right-3 top-2.5 z-10 min-h-[36px] rounded-md border border-stone-200 dark:border-white/10 bg-white/90 dark:bg-stone-900/90 px-3.5 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-white/10 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 print:hidden"
+        className="absolute right-3 top-2.5 z-10 min-h-[36px] cursor-pointer rounded-md border border-stone-200 dark:border-white/10 bg-white/90 dark:bg-stone-900/90 px-3.5 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-100 hover:text-teal-800 dark:hover:bg-white/10 dark:hover:text-teal-300 active:scale-95 active:bg-stone-200 dark:active:bg-white/15 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 print:hidden"
       >
         {copied ? "Copied" : "Copy"}
       </button>
@@ -652,13 +651,520 @@ function Block({ block }) {
 }
 
 /* ------------------------------------------------------------------ */
+/*  QUIZ DATA — exactly 10 questions                                   */
+/* ------------------------------------------------------------------ */
+
+const QUIZ_QUESTIONS = [
+  {
+    question: "Softmax Regression is Logistic Regression designed for how many choices?",
+    options: [
+      "Exactly 2 choices",
+      "3 or more choices",
+      "Any number of choices, but using only one score in total",
+      "Only continuous outcomes",
+    ],
+    answer: 1,
+    explanation:
+      "Sigmoid handles 2 choices with one score. Softmax extends the same idea to 3 or more choices by giving each choice its own score.",
+  },
+  {
+    question: "What is z in Softmax Regression?",
+    options: [
+      "A chance between 0 and 1 for one class",
+      "A raw score built from inputs and weights; it can be any number and is not a chance",
+      "The loss value of the model",
+      "The average of the chances of all classes",
+    ],
+    answer: 1,
+    explanation:
+      "z = w0 + w1·tenure + w2·MonthlyCharges. It can be big, small, or negative. Softmax is the squeezer that later turns these scores into chances.",
+  },
+  {
+    question: "How do sigmoid and softmax differ in the number of scores they produce?",
+    options: [
+      "Sigmoid produces one score per class; softmax produces one score in total",
+      "Sigmoid produces ONE score in total; softmax produces ONE score for EACH choice",
+      "Both produce one score per class",
+      "Both produce only one score in total",
+    ],
+    answer: 1,
+    explanation:
+      "With 2 choices one score is enough, because the other chance is 1 − p. With 3 or more choices the leftover must be shared, so each choice needs its own score.",
+  },
+  {
+    question: "Which loss does Softmax Regression use?",
+    options: [
+      "Mean Squared Error on the scores",
+      "Hinge loss",
+      "Categorical Cross Entropy: −log(chance of the correct choice)",
+      "Binary Cross Entropy, one per class",
+    ],
+    answer: 2,
+    explanation:
+      "The formula panel shows loss = −log(chance of the correct choice), which is Categorical Cross Entropy.",
+  },
+  {
+    question: "In which order should the steps be arranged when adding polynomial features to logistic regression?",
+    options: [
+      "LogisticRegression → StandardScaler → PolynomialFeatures",
+      "StandardScaler → LogisticRegression → PolynomialFeatures",
+      "PolynomialFeatures → StandardScaler → LogisticRegression",
+      "LogisticRegression → PolynomialFeatures → StandardScaler",
+    ],
+    answer: 2,
+    explanation:
+      "Create the new columns (x1², x1·x2, x2²) first, then scale them, then fit Logistic Regression.",
+  },
+  {
+    question: "What is a hyperparameter?",
+    options: [
+      "A weight the model learns from the training data",
+      "A setting we choose before training starts, which the model does not learn",
+      "The final predicted chance of a class",
+      "A new column created by PolynomialFeatures",
+    ],
+    answer: 1,
+    explanation:
+      "Weights (w0, w1, w2) are learned from data. Hyperparameters such as C, l1_ratio, solver, and max_iter are chosen by us before training — like the oven's temperature and baking time.",
+  },
+  {
+    question: "What does a SMALL value of C do?",
+    options: [
+      "Weak punishment: weights can grow big and the model may overfit",
+      "Strong punishment: weights stay small and the model may underfit",
+      "No punishment at all",
+      "Forces every weight to become exactly zero",
+    ],
+    answer: 1,
+    explanation:
+      "C works like the opposite of alpha. Small C = strong punishment = simple model = risk of underfitting. C = infinity means no punishment at all.",
+  },
+  {
+    question: "Which l1_ratio value gives L1 (Lasso style) punishment that can set weights exactly to zero?",
+    options: ["0", "0.5", "1", "2"],
+    answer: 2,
+    explanation:
+      "l1_ratio = 1 is L1: some weights become exactly zero, so useless columns are removed. l1_ratio = 0 is L2 (Ridge style, the default), which only shrinks weights. L1 and ElasticNet need the saga solver.",
+  },
+  {
+    question: "What does class_weight=\"balanced\" usually do?",
+    options: [
+      "Raises recall, lowers precision, and barely changes AUC",
+      "Raises both precision and recall equally",
+      "Lowers recall and raises precision",
+      "Removes the need to choose a threshold",
+    ],
+    answer: 0,
+    explanation:
+      "It makes a mistake on the rare class count more, which acts like lowering the threshold: recall goes up, precision goes down, and AUC — about sorting, not the cut-off — barely moves.",
+  },
+  {
+    question: "You see a ConvergenceWarning while max_iter is 100. What does it mean, and what is the fix?",
+    options: [
+      "The data is corrupted; the rows must be deleted",
+      "The solver ran out of steps before settling; scale the columns and raise max_iter, e.g. to 1000",
+      "The model is overfitting; C should be lowered",
+      "Softmax cannot be used; switch to sigmoid",
+    ],
+    answer: 1,
+    explanation:
+      "The solver took its 100 allowed steps without settling. Scale the columns first, then raise max_iter. It is a warning, not an error, but the weights may not be the best.",
+  },
+];
+
+/* ------------------------------------------------------------------ */
+/*  QUIZ — localStorage persistence (30 minutes per attempt)           */
+/* ------------------------------------------------------------------ */
+
+const QUIZ_STORAGE_KEY = "quiz:advanced-logistic-regression-12:v1";
+const QUIZ_DURATION_MS = 30 * 60 * 1000;
+
+function createFreshQuizState() {
+  const now = Date.now();
+  return {
+    startedAt: now,
+    expiresAt: now + QUIZ_DURATION_MS,
+    answers: {},
+    mode: "vertical",
+    current: 0,
+    submitted: false,
+  };
+}
+
+function loadQuizState() {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return createFreshQuizState();
+    const raw = window.localStorage.getItem(QUIZ_STORAGE_KEY);
+    if (!raw) return createFreshQuizState();
+
+    const parsed = JSON.parse(raw);
+    if (
+      !parsed ||
+      typeof parsed !== "object" ||
+      typeof parsed.startedAt !== "number" ||
+      typeof parsed.expiresAt !== "number"
+    ) {
+      window.localStorage.removeItem(QUIZ_STORAGE_KEY);
+      return createFreshQuizState();
+    }
+
+    if (Date.now() >= parsed.expiresAt) {
+      window.localStorage.removeItem(QUIZ_STORAGE_KEY);
+      return createFreshQuizState();
+    }
+
+    const answers = {};
+    if (parsed.answers && typeof parsed.answers === "object") {
+      for (const key of Object.keys(parsed.answers)) {
+        const qi = Number(key);
+        const oi = parsed.answers[key];
+        if (
+          Number.isInteger(qi) &&
+          qi >= 0 &&
+          qi < QUIZ_QUESTIONS.length &&
+          Number.isInteger(oi) &&
+          oi >= 0 &&
+          oi < 4
+        ) {
+          answers[qi] = oi;
+        }
+      }
+    }
+
+    return {
+      startedAt: parsed.startedAt,
+      expiresAt: parsed.expiresAt,
+      answers,
+      mode: parsed.mode === "horizontal" ? "horizontal" : "vertical",
+      current:
+        Number.isInteger(parsed.current) && parsed.current >= 0 && parsed.current < QUIZ_QUESTIONS.length
+          ? parsed.current
+          : 0,
+      submitted: !!parsed.submitted,
+    };
+  } catch {
+    return createFreshQuizState();
+  }
+}
+
+function saveQuizState(state) {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    window.localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    /* storage unavailable — the quiz still works in memory */
+  }
+}
+
+function clearQuizState() {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    window.localStorage.removeItem(QUIZ_STORAGE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function performanceSummary(correct, total) {
+  const pct = total ? correct / total : 0;
+  if (pct === 1) return "Perfect score — you have mastered every idea in these notes.";
+  if (pct >= 0.8) return "Excellent work — review the few missed ideas and you are done.";
+  if (pct >= 0.6) return "Good effort — re-read the sections for the questions you missed.";
+  if (pct >= 0.4) return "Fair — go back through the notes above and try again.";
+  return "Keep going — read the notes carefully, then retake the quiz.";
+}
+
+/* ------------------------------------------------------------------ */
+/*  QUIZ UI COMPONENTS                                                 */
+/* ------------------------------------------------------------------ */
+
+const LETTERS = ["A", "B", "C", "D"];
+
+function QuizQuestionCard({ q, index, total, selected, submitted, onSelect }) {
+  const answered = Number.isInteger(selected);
+  const isCorrect = answered && selected === q.answer;
+
+  return (
+    <div className="rounded-lg border border-stone-200 dark:border-white/10 bg-white dark:bg-white/[0.03] px-4 sm:px-6 py-5 sm:py-6">
+      <p className="mb-2 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.08em] text-teal-800 dark:text-teal-300">
+        Question {index + 1} of {total}
+      </p>
+      <h3 className="gd-serif mb-4 text-[19px] sm:text-[22px] font-medium leading-snug text-stone-900 dark:text-white">
+        {q.question}
+      </h3>
+
+      <div className="space-y-2.5" role="group" aria-label={`Options for question ${index + 1}`}>
+        {q.options.map((opt, oi) => {
+          const isSelected = selected === oi;
+          const isAnswer = q.answer === oi;
+
+          let cls =
+            "border-stone-200 dark:border-white/10 bg-white dark:bg-white/[0.02] text-stone-800 dark:text-stone-200";
+
+          if (answered) {
+            if (isAnswer) {
+              cls =
+                "border-emerald-500/70 bg-emerald-50 text-emerald-900 dark:border-emerald-400/50 dark:bg-emerald-400/10 dark:text-emerald-100";
+            } else if (isSelected) {
+              cls =
+                "border-rose-400/70 bg-rose-50 text-rose-900 dark:border-rose-400/50 dark:bg-rose-400/10 dark:text-rose-100";
+            } else {
+              cls =
+                "border-stone-200 dark:border-white/10 bg-white dark:bg-white/[0.02] text-stone-600 dark:text-stone-400";
+            }
+          } else {
+            cls +=
+              " hover:border-teal-600 hover:bg-teal-50/60 dark:hover:border-teal-400 dark:hover:bg-teal-400/10";
+          }
+
+          return (
+            <button
+              key={oi}
+              type="button"
+              disabled={submitted}
+              onClick={() => onSelect(index, oi)}
+              aria-pressed={isSelected}
+              className={`flex w-full items-start gap-3 rounded-md border px-3.5 py-3 text-left text-[15px] sm:text-[16px] leading-[1.6] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
+                submitted ? "cursor-default" : "cursor-pointer"
+              } ${cls}`}
+            >
+              <span
+                className="mt-[0.05em] flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border border-current text-[12px] font-semibold opacity-80"
+                aria-hidden="true"
+              >
+                {LETTERS[oi]}
+              </span>
+              <span className="min-w-0 break-words">{opt}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {answered && (
+        <div
+          role="status"
+          className={`mt-4 rounded-md border-l-4 px-3.5 py-3 text-[14.5px] sm:text-[15px] leading-relaxed ${
+            isCorrect
+              ? "border-emerald-600 bg-emerald-50 text-emerald-900 dark:border-emerald-400 dark:bg-emerald-400/10 dark:text-emerald-100"
+              : "border-rose-500 bg-rose-50 text-rose-900 dark:border-rose-400 dark:bg-rose-400/10 dark:text-rose-100"
+          }`}
+        >
+          <span className="font-semibold">{isCorrect ? "Correct. " : "Not quite. "}</span>
+          {q.explanation}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Quiz() {
+  const [quiz, setQuiz] = useState(loadQuizState);
+  const total = QUIZ_QUESTIONS.length;
+
+  /* Persist on every change (does NOT extend the 30-minute window) */
+  useEffect(() => {
+    saveQuizState(quiz);
+  }, [quiz]);
+
+  /* Auto-expire while the page stays open */
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setQuiz((prev) => (Date.now() >= prev.expiresAt ? createFreshQuizState() : prev));
+    }, 15000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const selectAnswer = (qi, oi) => {
+    setQuiz((prev) => {
+      if (prev.submitted) return prev;
+      if (prev.answers[qi] === oi) return prev;
+      return { ...prev, answers: { ...prev.answers, [qi]: oi } };
+    });
+  };
+
+  const setMode = (mode) =>
+    setQuiz((prev) => (prev.mode === mode ? prev : { ...prev, mode }));
+
+  const setCurrent = (i) =>
+    setQuiz((prev) => ({
+      ...prev,
+      current: Math.min(Math.max(i, 0), total - 1),
+    }));
+
+  const submitQuiz = () => setQuiz((prev) => ({ ...prev, submitted: true }));
+
+  const retest = () => {
+    clearQuizState();
+    setQuiz((prev) => ({ ...createFreshQuizState(), mode: prev.mode }));
+  };
+
+  const correctCount = QUIZ_QUESTIONS.reduce(
+    (acc, q, i) => acc + (quiz.answers[i] === q.answer ? 1 : 0),
+    0
+  );
+  const incorrectCount = total - correctCount;
+  const scorePct = Math.round((correctCount / total) * 100);
+
+  const modeBtn = (mode) => {
+    const active = quiz.mode === mode;
+    return (
+      <button
+        key={mode}
+        type="button"
+        onClick={() => setMode(mode)}
+        aria-pressed={active}
+        className={`min-h-[40px] cursor-pointer rounded-full px-4 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
+          active
+            ? "bg-teal-700 text-white dark:bg-teal-400 dark:text-stone-900"
+            : "text-stone-700 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-white/10"
+        }`}
+      >
+        {mode === "vertical" ? "Vertical" : "Horizontal"}
+      </button>
+    );
+  };
+
+  return (
+    <section id="quiz" className="scroll-mt-4 border-t border-stone-200 dark:border-white/10 py-10 sm:py-12">
+      {/* Header + mode selector */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="flex items-baseline gap-3 sm:gap-4">
+          <span className="gd-serif text-4xl sm:text-5xl italic leading-none text-teal-800 dark:text-teal-300">
+            Q
+          </span>
+          <div>
+            <h2 className="gd-serif text-[1.65rem] sm:text-4xl font-medium tracking-[-0.015em] leading-snug text-stone-900 dark:text-white">
+              Quiz
+            </h2>
+            <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+              {total} questions · progress saved for 30 minutes
+            </p>
+          </div>
+        </div>
+
+        <div
+          role="group"
+          aria-label="Quiz display mode"
+          className="inline-flex rounded-full border border-stone-300 dark:border-white/15 bg-white dark:bg-white/[0.03] p-1"
+        >
+          {modeBtn("vertical")}
+          {modeBtn("horizontal")}
+        </div>
+      </div>
+
+      {/* Results */}
+      {quiz.submitted && (
+        <div className="mb-6 rounded-lg border border-teal-200 dark:border-teal-400/30 bg-teal-50 dark:bg-teal-400/10 px-4 sm:px-6 py-5">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="gd-serif text-2xl sm:text-3xl text-stone-900 dark:text-white">
+              Score: {correctCount} / {total}
+            </span>
+            <span className="text-sm font-semibold text-teal-800 dark:text-teal-300">{scorePct}%</span>
+          </div>
+          <p className="mt-2 text-[15px] leading-relaxed text-stone-700 dark:text-stone-300">
+            {correctCount} correct · {incorrectCount} incorrect
+          </p>
+          <p className="mt-1 text-[15px] leading-relaxed text-stone-700 dark:text-stone-300">
+            {performanceSummary(correctCount, total)}
+          </p>
+          <button
+            type="button"
+            onClick={retest}
+            className="mt-4 inline-flex min-h-[44px] w-full sm:w-auto cursor-pointer items-center justify-center rounded-lg bg-teal-700 px-6 text-sm font-semibold text-white transition-colors hover:bg-teal-800 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:bg-teal-400 dark:text-stone-900 dark:hover:bg-teal-300"
+          >
+            Retest
+          </button>
+        </div>
+      )}
+
+      {/* Vertical mode */}
+      {quiz.mode === "vertical" && (
+        <div className="space-y-5">
+          {QUIZ_QUESTIONS.map((q, i) => (
+            <QuizQuestionCard
+              key={i}
+              q={q}
+              index={i}
+              total={total}
+              selected={quiz.answers[i]}
+              submitted={quiz.submitted}
+              onSelect={selectAnswer}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Horizontal mode */}
+      {quiz.mode === "horizontal" && (
+        <div className="space-y-4">
+          <QuizQuestionCard
+            q={QUIZ_QUESTIONS[quiz.current]}
+            index={quiz.current}
+            total={total}
+            selected={quiz.answers[quiz.current]}
+            submitted={quiz.submitted}
+            onSelect={selectAnswer}
+          />
+
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setCurrent(quiz.current - 1)}
+              disabled={quiz.current === 0}
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-stone-300 dark:border-white/15 px-4 text-sm font-semibold text-stone-700 transition-colors hover:border-teal-700 hover:text-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-stone-300 disabled:hover:text-stone-700 dark:text-stone-300 dark:hover:border-teal-400 dark:hover:text-teal-300 dark:disabled:hover:border-white/15 dark:disabled:hover:text-stone-300"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+              Previous
+            </button>
+
+            <span className="text-sm font-medium text-stone-500 dark:text-stone-400">
+              Question {quiz.current + 1} of {total}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setCurrent(quiz.current + 1)}
+              disabled={quiz.current === total - 1}
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-stone-300 dark:border-white/15 px-4 text-sm font-semibold text-stone-700 transition-colors hover:border-teal-700 hover:text-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-stone-300 disabled:hover:text-stone-700 dark:text-stone-300 dark:hover:border-teal-400 dark:hover:text-teal-300 dark:disabled:hover:border-white/15 dark:disabled:hover:text-stone-300"
+            >
+              Next
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+          </div>
+
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-white/10" aria-hidden="true">
+            <div
+              className="h-full rounded-full bg-teal-700 transition-all duration-300 dark:bg-teal-400"
+              style={{ width: `${((quiz.current + 1) / total) * 100}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Submit */}
+      {!quiz.submitted && (quiz.mode === "vertical" || quiz.current === total - 1) && (
+        <button
+          type="button"
+          onClick={submitQuiz}
+          className="mt-6 w-full cursor-pointer rounded-lg bg-teal-700 px-5 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-teal-800 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:bg-teal-400 dark:text-stone-900 dark:hover:bg-teal-300"
+        >
+          Submit Quiz
+        </button>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /*  PAGE                                                               */
 /* ------------------------------------------------------------------ */
 
 function AdvancedLogisticRegression_12() {
   const [progress, setProgress] = useState(0);
-  const [showTopArrow, setShowTopArrow] = useState(false);
-  const [showBottomArrow, setShowBottomArrow] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
@@ -666,9 +1172,6 @@ function AdvancedLogisticRegression_12() {
       const scrollTop = h.scrollTop || document.body.scrollTop;
       const scrollHeight = (h.scrollHeight || document.body.scrollHeight) - h.clientHeight;
       setProgress(scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0);
-
-      setShowTopArrow(scrollTop > 200);
-      setShowBottomArrow(scrollTop > 200 && scrollTop < scrollHeight - 200);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
@@ -683,8 +1186,8 @@ function AdvancedLogisticRegression_12() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const arrowBtn =
-    "flex h-11 w-11 items-center justify-center rounded-full bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-lg hover:bg-stone-700 dark:hover:bg-white active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600";
+  const navBtn =
+    "flex w-full cursor-pointer items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100 hover:text-teal-800 active:bg-stone-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 dark:text-stone-300 dark:hover:bg-white/10 dark:hover:text-teal-300 dark:active:bg-white/15";
 
   return (
     <div className="gd-page min-h-screen w-full overflow-x-hidden bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 transition-colors duration-500">
@@ -696,24 +1199,55 @@ function AdvancedLogisticRegression_12() {
         style={{ width: `${progress}%` }}
       />
 
-      {/* floating scroll arrows (kept clear of the phone's home bar) */}
-      <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-3 sm:right-4 z-40 flex flex-col gap-2 print:hidden">
-        {showBottomArrow && (
-          <button onClick={scrollToTop} className={arrowBtn} title="Go to top" aria-label="Go to top">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+      {/* compact floating navigation panel (kept clear of the phone's home bar) */}
+      <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-3 sm:right-4 z-40 print:hidden">
+        <div className="flex flex-col overflow-hidden rounded-xl border border-stone-200 dark:border-white/10 bg-white/95 dark:bg-stone-900/95 shadow-lg backdrop-blur">
+          <button
+            type="button"
+            onClick={scrollToTop}
+            aria-label="Scroll to the top of the page"
+            title="Scroll to top"
+            className={navBtn}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-4 w-4"
+              aria-hidden="true"
+            >
               <path d="M12 19V5" />
               <path d="m5 12 7-7 7 7" />
             </svg>
+            Top
           </button>
-        )}
-        {showTopArrow && (
-          <button onClick={scrollToBottom} className={arrowBtn} title="Go to bottom" aria-label="Go to bottom">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+          <div className="h-px bg-stone-200 dark:bg-white/10" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={scrollToBottom}
+            aria-label="Scroll to the end of the page"
+            title="Scroll to end"
+            className={navBtn}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-4 w-4"
+              aria-hidden="true"
+            >
               <path d="M12 5v14" />
               <path d="m19 12-7 7-7-7" />
             </svg>
+            End
           </button>
-        )}
+        </div>
       </div>
 
       {/* Page header */}
@@ -734,15 +1268,6 @@ function AdvancedLogisticRegression_12() {
                 Advanced Logistic Regression
               </h1>
             </div>
-
-            <a
-              href="#"
-              aria-label="Download"
-              className="flex-shrink-0 inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-full bg-stone-900 dark:bg-stone-100 px-3 sm:px-5 text-sm sm:text-base font-semibold text-white dark:text-stone-900 transition-colors hover:bg-stone-700 dark:hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 print:hidden"
-            >
-              <Download size={18} strokeWidth={2.25} />
-              <span className="hidden sm:inline">Download</span>
-            </a>
           </div>
 
           {/* jump links: one swipeable row on phones, wrapping on larger screens */}
@@ -763,7 +1288,7 @@ function AdvancedLogisticRegression_12() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 sm:px-8 py-10 sm:py-20">
+      <main className="mx-auto max-w-3xl px-4 sm:px-8 py-10 sm:py-20 pb-24 sm:pb-28">
         {CONCEPTS.map((c, i) => (
           <section
             key={c.id}
@@ -786,6 +1311,8 @@ function AdvancedLogisticRegression_12() {
             </div>
           </section>
         ))}
+
+        <Quiz />
       </main>
 
       <Footer />

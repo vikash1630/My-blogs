@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Download } from "lucide-react";
 import Footer from "../../../UI/Footer";
 
 /* ------------------------------------------------------------------ */
@@ -70,11 +69,11 @@ X_transformed = transformer.fit_transform(X)`,
         name: "Power Transformer",
         problem: "In Function Transformer we guess the function by trial and error.",
         definition:
-          "Power Transformer (Box-Cox and Yeo-Johnson) automatically finds the best power (λ) to make a skewed column look more like a normal distribution.",
-        why: "It learns the best λ from the data for us. The best λ is the one that makes the data most bell shaped.",
-        formula: "y = (x^λ - 1) / λ      (when λ = 0, y = log(x))",
+          "Power Transformer (Box-Cox and Yeo-Johnson) automatically finds the best power (Œª) to make a skewed column look more like a normal distribution.",
+        why: "It learns the best Œª from the data for us. The best Œª is the one that makes the data most bell shaped.",
+        formula: "y = (x^Œª - 1) / Œª      (when Œª = 0, y = log(x))",
         table: {
-          head: ["λ", "Same as"],
+          head: ["Œª", "Same as"],
           rows: [
             ["1", "No change"],
             ["0.5", "Square root"],
@@ -85,7 +84,7 @@ X_transformed = transformer.fit_transform(X)`,
         },
         points: [
           "The earlier functions are special cases of this formula.",
-          "It learns λ from data, so fit only on train data. Fitting on test data is data leakage.",
+          "It learns Œª from data, so fit only on train data. Fitting on test data is data leakage.",
           "By default sklearn also standardizes the output (mean 0, std 1).",
           "Check before and after with a histogram or QQ plot.",
           "Not needed for tree models.",
@@ -93,16 +92,16 @@ X_transformed = transformer.fit_transform(X)`,
         code: `from sklearn.preprocessing import PowerTransformer
 
 pt = PowerTransformer(method="yeo-johnson")   # or "box-cox"
-X_train_t = pt.fit_transform(X_train)         # learns λ from train only
-X_test_t = pt.transform(X_test)               # reuses train's λ
+X_train_t = pt.fit_transform(X_train)         # learns Œª from train only
+X_test_t = pt.transform(X_test)               # reuses train's Œª
 
-pt.lambdas_                                   # λ of each column
+pt.lambdas_                                   # Œª of each column
 
 # QQ plot check
 import scipy.stats as stats
 import matplotlib.pyplot as plt
 stats.probplot(X_train["Fare"], dist="norm", plot=plt)`,
-        keypoint: "Function Transformer: you pick the function. Power Transformer: the data picks λ.",
+        keypoint: "Function Transformer: you pick the function. Power Transformer: the data picks Œª.",
       },
       {
         id: 4,
@@ -118,10 +117,10 @@ stats.probplot(X_train["Fare"], dist="norm", plot=plt)`,
         extra: {
           title: "Yeo-Johnson formula (4 cases)",
           items: [
-            ["`x >= 0`, `λ != 0`", "`((x + 1)^λ - 1) / λ`"],
-            ["`x >= 0`, `λ = 0`", "`log(x + 1)`"],
-            ["`x < 0`, `λ != 2`", "`-((-x + 1)^(2 - λ) - 1) / (2 - λ)`"],
-            ["`x < 0`, `λ = 2`", "`-log(-x + 1)`"],
+            ["`x >= 0`, `Œª != 0`", "`((x + 1)^Œª - 1) / Œª`"],
+            ["`x >= 0`, `Œª = 0`", "`log(x + 1)`"],
+            ["`x < 0`, `Œª != 2`", "`-((-x + 1)^(2 - Œª) - 1) / (2 - Œª)`"],
+            ["`x < 0`, `Œª = 2`", "`-log(-x + 1)`"],
           ],
           head: ["Case", "Formula"],
         },
@@ -328,7 +327,7 @@ function CodeBlock({ code }) {
     <div className="relative">
       <button
         onClick={copy}
-        className="absolute right-2 top-2 z-10 rounded-lg border border-gray-200 dark:border-white/10 bg-white/90 dark:bg-gray-900/90 px-3 py-1.5 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 transition-colors print:hidden"
+        className="absolute right-2 top-2 z-10 cursor-pointer rounded-lg border border-gray-200 dark:border-white/10 bg-white/90 dark:bg-gray-900/90 px-3 py-1.5 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 hover:border-gray-300 dark:hover:border-white/20 active:scale-95 transition-all print:hidden"
       >
         {copied ? "Copied" : "Copy"}
       </button>
@@ -519,13 +518,479 @@ function Concept({ concept, accent }) {
 }
 
 /* ------------------------------------------------------------------ */
+/*  QUIZ — 9 questions, localStorage-backed (30-minute attempt)        */
+/* ------------------------------------------------------------------ */
+
+const QUIZ_STORAGE_KEY = "quiz:feature-transformations-03:attempt";
+const ATTEMPT_MS = 30 * 60 * 1000;
+
+const QUIZ_QUESTIONS = [
+  {
+    question: "What problem does FunctionTransformer solve?",
+    options: [
+      "It brings columns to a common scale.",
+      "It fixes skewed distributions by applying a mathematical function (shape).",
+      "It encodes categorical columns into numbers.",
+      "It fills missing values in a column.",
+    ],
+    correct: 1,
+    explanation:
+      "FunctionTransformer applies a function such as np.log1p to change a column's distribution (shape). StandardScaler handles scale, not shape.",
+  },
+  {
+    question: "What is the effect of applying np.log1p to a right-skewed column?",
+    options: [
+      "It increases right skewness.",
+      "It reduces right skewness by compressing large values more than small ones.",
+      "It converts the column into a categorical column.",
+      "It has no effect on the distribution.",
+    ],
+    correct: 1,
+    explanation:
+      "Log transformation reduces right skewness. It compresses large values more than small values, pushing the long tail back toward a bell shape.",
+  },
+  {
+    question: "Which statement correctly compares StandardScaler and FunctionTransformer?",
+    options: [
+      "StandardScaler changes the distribution shape; FunctionTransformer changes the scale.",
+      "FunctionTransformer changes the distribution shape; StandardScaler changes the scale.",
+      "Both only change the scale, never the shape.",
+      "Both are identical and can be used interchangeably.",
+    ],
+    correct: 1,
+    explanation:
+      "FunctionTransformer changes the distribution (shape). StandardScaler changes only the scale. They fix different problems and can be used together.",
+  },
+  {
+    question: "What does PowerTransformer learn from the data?",
+    options: [
+      "The best threshold for binarization.",
+      "The best power (Œª) to make each column more normal.",
+      "The categorical encodings for each column.",
+      "The bin edges for discretization.",
+    ],
+    correct: 1,
+    explanation:
+      "PowerTransformer (Box-Cox or Yeo-Johnson) finds the best Œª from the data so the column looks more like a normal (bell-shaped) distribution.",
+  },
+  {
+    question: "Which PowerTransformer method accepts zero and negative values?",
+    options: [
+      "Box-Cox only",
+      "Yeo-Johnson",
+      "Both accept negative values",
+      "Neither accepts negative values",
+    ],
+    correct: 1,
+    explanation:
+      "Box-Cox only accepts strictly positive values (x > 0). Yeo-Johnson accepts any value (positive, zero, negative), which is why it is the safer choice.",
+  },
+  {
+    question: "In KBinsDiscretizer, which strategy creates bins with an equal number of values in each bin?",
+    options: ["uniform", "quantile", "kmeans", "binary"],
+    correct: 1,
+    explanation:
+      "The 'quantile' strategy gives each bin the same number of values (equal frequency). 'uniform' gives every bin the same width.",
+  },
+  {
+    question: "What does Binarizer do to a numerical column?",
+    options: [
+      "Groups values into multiple bins.",
+      "Converts values above a threshold to 1 and the rest to 0.",
+      "Removes outliers from the column.",
+      "Rescales values to the range 0 to 1 based on min and max.",
+    ],
+    correct: 1,
+    explanation:
+      "Binarizer applies a threshold: values above it become 1, values at or below it become 0. It creates a yes/no indicator, not a range-based scale.",
+  },
+  {
+    question: "A Cabin column contains values like A15, B22, C85 (letter + number). How should it be handled?",
+    options: [
+      "Drop the column entirely, since it mixes types.",
+      "Treat the whole column as text and OneHotEncode it directly.",
+      "Split it into two columns: a categorical part (letter) and a numerical part (digits).",
+      "Convert the whole column to numbers by casting to int.",
+    ],
+    correct: 2,
+    explanation:
+      "A mixed variable holds both text and numbers. Splitting into a categorical part and a numerical part lets each side get the correct treatment (encoding vs scaling) and preserves the information.",
+  },
+  {
+    question: "After converting a date column with pd.to_datetime, which pandas accessor extracts year, month, and day?",
+    options: [".str", ".dt", ".cat", ".num"],
+    correct: 1,
+    explanation:
+      "The .dt accessor exposes datetime properties like .dt.year, .dt.month, and .dt.day. You must convert to datetime first; extraction only works after that.",
+  },
+];
+
+function makeFreshState(mode = "vertical") {
+  const now = Date.now();
+  return {
+    answers: {},
+    mode,
+    current: 0,
+    submitted: false,
+    startedAt: now,
+    expiry: now + ATTEMPT_MS,
+  };
+}
+
+function loadQuizState() {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(QUIZ_STORAGE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== "object") return null;
+    if (typeof data.expiry !== "number" || Date.now() >= data.expiry) {
+      try { window.localStorage.removeItem(QUIZ_STORAGE_KEY); } catch {}
+      return null;
+    }
+    return {
+      answers: data.answers && typeof data.answers === "object" ? data.answers : {},
+      mode: data.mode === "horizontal" ? "horizontal" : "vertical",
+      current: Number.isFinite(data.current) ? Math.max(0, data.current) : 0,
+      submitted: !!data.submitted,
+      startedAt: Number.isFinite(data.startedAt) ? data.startedAt : Date.now(),
+      expiry: data.expiry,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveQuizState(state) {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    window.localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    /* quota / privacy mode — ignore */
+  }
+}
+
+function clearQuizState() {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    window.localStorage.removeItem(QUIZ_STORAGE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function QuestionCard({ index, total, question, selected, submitted, onSelect }) {
+  const answered = selected !== undefined;
+  const isCorrect = answered && selected === question.correct;
+
+  return (
+    <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] px-4 sm:px-6 py-5">
+      <div className="mb-3 flex items-baseline gap-2.5">
+        <span className="flex-shrink-0 rounded-md bg-gray-100 dark:bg-white/10 px-1.5 py-0.5 font-mono text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+          Q{index + 1}
+        </span>
+        <h3 className="min-w-0 text-[16px] sm:text-[17px] font-semibold leading-snug text-gray-900 dark:text-gray-100">
+          {question.question}
+          <span className="sr-only"> (Question {index + 1} of {total})</span>
+        </h3>
+      </div>
+
+      <div role="radiogroup" aria-label={`Question ${index + 1}`} className="space-y-2.5">
+        {question.options.map((opt, oi) => {
+          const isSelected = selected === oi;
+          const showCorrect = answered && oi === question.correct;
+          const showWrong = answered && isSelected && oi !== question.correct;
+
+          let cls =
+            "border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03]";
+          if (showCorrect) {
+            cls = "border-emerald-500 dark:border-emerald-400 bg-emerald-50 dark:bg-emerald-400/10";
+          } else if (showWrong) {
+            cls = "border-rose-500 dark:border-rose-400 bg-rose-50 dark:bg-rose-400/10";
+          } else if (answered) {
+            cls = "border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] opacity-70";
+          } else if (!submitted) {
+            cls =
+              "border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] hover:border-indigo-400 dark:hover:border-indigo-400/60 hover:bg-indigo-50/40 dark:hover:bg-indigo-500/5";
+          }
+
+          return (
+            <button
+              key={oi}
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              disabled={submitted}
+              onClick={() => onSelect(oi)}
+              className={`flex w-full min-h-[44px] items-start gap-3 rounded-lg border px-3.5 py-2.5 text-left text-[15px] sm:text-[16px] leading-[1.5] text-gray-800 dark:text-gray-200 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 disabled:cursor-default ${
+                submitted ? "" : "cursor-pointer"
+              } ${cls}`}
+            >
+              <span className="mt-0.5 flex-shrink-0 font-mono text-xs font-bold text-gray-500 dark:text-gray-400" aria-hidden="true">
+                {String.fromCharCode(65 + oi)}
+              </span>
+              <span className="min-w-0 flex-1 break-words">{opt}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {answered && (
+        <div className="mt-3.5 text-[14px] sm:text-[15px] leading-[1.6]">
+          <span
+            className={`font-bold ${
+              isCorrect
+                ? "text-emerald-800 dark:text-emerald-300"
+                : "text-rose-800 dark:text-rose-300"
+            }`}
+          >
+            {isCorrect ? "Correct." : "Incorrect."}
+          </span>{" "}
+          <span className="text-gray-700 dark:text-gray-300">{question.explanation}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Quiz() {
+  const [state, setState] = useState(() => loadQuizState() || makeFreshState("vertical"));
+
+  const total = QUIZ_QUESTIONS.length;
+  const answeredCount = Object.keys(state.answers).length;
+  const score = QUIZ_QUESTIONS.reduce(
+    (acc, q, i) => acc + (state.answers[i] === q.correct ? 1 : 0),
+    0
+  );
+
+  /* Persist on every state change */
+  useEffect(() => {
+    saveQuizState(state);
+  }, [state]);
+
+  /* Auto-expire while the tab is open */
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (Date.now() >= state.expiry) {
+        const fresh = makeFreshState(state.mode);
+        setState(fresh);
+        saveQuizState(fresh);
+      }
+    }, 30000);
+    return () => window.clearInterval(id);
+  }, [state.expiry, state.mode]);
+
+  const selectAnswer = (qi, oi) => {
+    if (state.submitted) return;
+    setState((s) => ({
+      ...s,
+      answers: { ...s.answers, [qi]: oi },
+    }));
+  };
+
+  const setMode = (mode) => setState((s) => ({ ...s, mode }));
+  const setCurrent = (current) => setState((s) => ({ ...s, current }));
+  const submit = () => setState((s) => ({ ...s, submitted: true }));
+
+  const retest = () => {
+    clearQuizState();
+    const fresh = makeFreshState(state.mode);
+    setState(fresh);
+    saveQuizState(fresh);
+  };
+
+  const modeBtnCls = (active) =>
+    `inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${
+      active
+        ? "bg-indigo-600 dark:bg-indigo-500 text-white shadow-sm"
+        : "text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+    }`;
+
+  const submitCls =
+    "inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-full bg-indigo-600 dark:bg-indigo-500 px-6 text-[15px] sm:text-base font-bold text-white transition hover:bg-indigo-500 dark:hover:bg-indigo-400 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 disabled:cursor-not-allowed disabled:opacity-50";
+
+  const navBtnCls = (disabled) =>
+    `inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${
+      disabled
+        ? "border-gray-200 dark:border-white/10 text-gray-400 dark:text-gray-600 cursor-not-allowed opacity-60"
+        : "cursor-pointer border-gray-200 dark:border-white/15 text-gray-700 dark:text-gray-300 hover:border-indigo-400 hover:text-indigo-700 dark:hover:border-indigo-400/60 dark:hover:text-indigo-300 active:scale-[0.98]"
+    }`;
+
+  return (
+    <section
+      id="quiz"
+      aria-labelledby="quiz-heading"
+      className="scroll-mt-6 mb-10 sm:mb-4"
+    >
+      <div className="mb-8 flex items-stretch gap-4">
+        <span className="w-1.5 flex-shrink-0 rounded-full bg-indigo-500" aria-hidden="true" />
+        <div className="min-w-0">
+          <h2
+            id="quiz-heading"
+            className="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white"
+          >
+            Quiz
+          </h2>
+          <p className="mt-1 text-base sm:text-lg text-gray-500 dark:text-gray-400">
+            {total} questions covering the key concepts above. Progress is saved for 30 minutes.
+          </p>
+        </div>
+      </div>
+
+      {/* Mode selector */}
+      <div
+        role="tablist"
+        aria-label="Quiz display mode"
+        className="mb-6 inline-flex rounded-full border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] p-1"
+      >
+        <button
+          role="tab"
+          aria-selected={state.mode === "vertical"}
+          onClick={() => setMode("vertical")}
+          className={modeBtnCls(state.mode === "vertical")}
+        >
+          Vertical
+        </button>
+        <button
+          role="tab"
+          aria-selected={state.mode === "horizontal"}
+          onClick={() => setMode("horizontal")}
+          className={modeBtnCls(state.mode === "horizontal")}
+        >
+          Horizontal
+        </button>
+      </div>
+
+      {/* Result banner */}
+      {state.submitted && (
+        <div className="mb-6 rounded-xl border border-indigo-300/50 dark:border-indigo-400/30 bg-indigo-50 dark:bg-indigo-500/10 px-4 sm:px-6 py-5">
+          <p className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-gray-100">
+            Score: {score} / {total}
+          </p>
+          <p className="mt-1.5 text-[15px] sm:text-[16px] text-gray-700 dark:text-gray-300">
+            Correct: {score} · Incorrect: {total - score} —{" "}
+            {score === total
+              ? "Perfect! You nailed every concept."
+              : score >= total * 0.7
+              ? "Great work — a solid grasp of the material."
+              : score >= total * 0.4
+              ? "Good start — revisit the sections you missed."
+              : "Keep practising — review the notes and try again."}
+          </p>
+          <button
+            onClick={retest}
+            className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-indigo-600 dark:bg-indigo-500 px-6 text-sm font-bold text-white transition hover:bg-indigo-500 dark:hover:bg-indigo-400 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+          >
+            Retest
+          </button>
+        </div>
+      )}
+
+      {/* Vertical mode */}
+      {state.mode === "vertical" && (
+        <div className="space-y-5">
+          {QUIZ_QUESTIONS.map((q, qi) => (
+            <QuestionCard
+              key={qi}
+              index={qi}
+              total={total}
+              question={q}
+              selected={state.answers[qi]}
+              submitted={state.submitted}
+              onSelect={(oi) => selectAnswer(qi, oi)}
+            />
+          ))}
+
+          {!state.submitted && (
+            <div className="pt-1">
+              <button
+                onClick={submit}
+                disabled={answeredCount < total}
+                className={submitCls}
+              >
+                Submit Quiz
+              </button>
+              {answeredCount < total && (
+                <p className="mt-2 text-center text-[13px] text-gray-500 dark:text-gray-400">
+                  Answer all questions to submit ({answeredCount}/{total})
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Horizontal mode */}
+      {state.mode === "horizontal" && (
+        <div>
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-sm font-semibold text-gray-600 dark:text-gray-400">
+              Question {Math.min(state.current + 1, total)} of {total}
+            </p>
+            <p className="text-xs text-gray-500 dark:text-gray-500">
+              Answered {answeredCount}/{total}
+            </p>
+          </div>
+
+          <QuestionCard
+            index={state.current}
+            total={total}
+            question={QUIZ_QUESTIONS[state.current]}
+            selected={state.answers[state.current]}
+            submitted={state.submitted}
+            onSelect={(oi) => selectAnswer(state.current, oi)}
+          />
+
+          <div className="mt-5 flex items-center justify-between gap-3">
+            <button
+              onClick={() => setCurrent(Math.max(0, state.current - 1))}
+              disabled={state.current === 0}
+              className={navBtnCls(state.current === 0)}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+                <path d="M19 12H5" />
+                <path d="m12 19-7-7 7-7" />
+              </svg>
+              Previous
+            </button>
+
+            {state.current === total - 1 ? (
+              !state.submitted ? (
+                <button
+                  onClick={submit}
+                  disabled={answeredCount < total}
+                  className={`${submitCls} w-auto`}
+                >
+                  Submit Quiz
+                </button>
+              ) : (
+                <span className="text-xs text-gray-500 dark:text-gray-400">Submitted</span>
+              )
+            ) : (
+              <button
+                onClick={() => setCurrent(Math.min(total - 1, state.current + 1))}
+                className={navBtnCls(false)}
+              >
+                Next
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /*  PAGE                                                               */
 /* ------------------------------------------------------------------ */
 
 function FeatureTransformations_03() {
   const [progress, setProgress] = useState(0);
-  const [showTopArrow, setShowTopArrow] = useState(false);
-  const [showBottomArrow, setShowBottomArrow] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
@@ -533,22 +998,23 @@ function FeatureTransformations_03() {
       const scrollTop = h.scrollTop || document.body.scrollTop;
       const scrollHeight = (h.scrollHeight || document.body.scrollHeight) - h.clientHeight;
       setProgress(scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0);
-
-      setShowTopArrow(scrollTop > 200);
-      setShowBottomArrow(scrollTop > 200 && scrollTop < scrollHeight - 200);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const scrollToBottom = () => {
-    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
-  };
-
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  const scrollToBottom = () => {
+    const h = document.documentElement;
+    window.scrollTo({ top: h.scrollHeight, behavior: "smooth" });
+  };
+
+  const navItemCls =
+    "flex min-h-[44px] w-full cursor-pointer items-center gap-2 px-4 text-[13px] sm:text-sm font-semibold text-gray-700 dark:text-gray-300 transition hover:bg-gray-100 dark:hover:bg-white/10 hover:text-indigo-700 dark:hover:text-indigo-300 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-inset";
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-white dark:bg-gray-950 transition-colors duration-500">
@@ -558,35 +1024,29 @@ function FeatureTransformations_03() {
         style={{ width: `${progress}%` }}
       />
 
-      {/* floating scroll arrows */}
-      <div className="fixed bottom-6 right-4 z-40 flex flex-col gap-2 print:hidden">
-        {showBottomArrow && (
-          <button
-            onClick={scrollToTop}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-600 text-white shadow-xl hover:bg-indigo-500 transition-all"
-            title="Go to top"
-            aria-label="Go to top"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+      {/* compact floating navigation panel */}
+      <nav
+        aria-label="Page navigation"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-3 sm:right-4 z-40 print:hidden"
+      >
+        <div className="flex flex-col overflow-hidden rounded-xl border border-gray-200 dark:border-white/10 bg-white/90 dark:bg-gray-900/90 backdrop-blur shadow-lg">
+          <button onClick={scrollToTop} aria-label="Scroll to top" className={navItemCls}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
               <path d="M12 19V5" />
               <path d="m5 12 7-7 7 7" />
             </svg>
+            <span>Top</span>
           </button>
-        )}
-        {showTopArrow && (
-          <button
-            onClick={scrollToBottom}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-600 text-white shadow-xl hover:bg-indigo-500 transition-all"
-            title="Go to bottom"
-            aria-label="Go to bottom"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+          <div className="h-px bg-gray-200 dark:bg-white/10" aria-hidden="true" />
+          <button onClick={scrollToBottom} aria-label="Scroll to end of page" className={navItemCls}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
               <path d="M12 5v14" />
               <path d="m19 12-7 7-7-7" />
             </svg>
+            <span>End</span>
           </button>
-        )}
-      </div>
+        </div>
+      </nav>
 
       {/* Page header */}
       <div className="w-full border-b border-gray-100 dark:border-white/10">
@@ -609,15 +1069,6 @@ function FeatureTransformations_03() {
                 Function and Power transformers, binning, mixed columns, and date and time features.
               </p>
             </div>
-
-            <a
-              href="#"
-              aria-label="Download"
-              className="flex-shrink-0 inline-flex items-center gap-2 rounded-full bg-gray-900 dark:bg-white px-4 sm:px-5 py-3 text-sm sm:text-base font-bold text-white dark:text-gray-900 shadow-sm transition-all duration-300 hover:scale-105 hover:shadow-lg active:scale-95 print:hidden"
-            >
-              <Download size={18} strokeWidth={2.5} />
-              <span className="hidden sm:inline">Download</span>
-            </a>
           </div>
 
           {/* jump links */}
@@ -656,6 +1107,9 @@ function FeatureTransformations_03() {
             </section>
           );
         })}
+
+        {/* Interactive quiz — after all content, before the footer */}
+        <Quiz />
       </main>
 
       <Footer />
